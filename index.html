@@ -320,37 +320,36 @@ function simulate(k){const saved=JSON.stringify(S),out=[];for(let i=0;i<k;i++){c
 async function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}if(docRef){try{await docRef.set({json:JSON.stringify(S),at:Date.now()});}catch(e){}}}
 function loadLocal(){try{const t=localStorage.getItem(KEY);if(t){S=Object.assign(fresh(),JSON.parse(t));}}catch(e){}}
 
-// ===== 声音（iPhone：在点击里解锁；用 audioSession=playback，静音开关打开也能响）=====
-let ac=null,live=[],playing=null,loopT=null,silentEl=null;
-const NOTE={C:0,'C#':1,D:2,'D#':3,E:4,F:5,'F#':6,G:7,'G#':8,A:9,'A#':10,B:11};
+// ===== 声音：先把旋律合成成 WAV，再用 <audio> 播放（iPhone 上最稳，静音开关也不影响）=====
+const SR=22050,NOTE={C:0,'C#':1,D:2,'D#':3,E:4,F:5,'F#':6,G:7,'G#':8,A:9,'A#':10,B:11};
 function freq(n){const mm=n.match(/^([A-G]#?)(\d)$/);if(!mm)return 0;return 440*Math.pow(2,(NOTE[mm[1]]+12*(+mm[2]+1)-69)/12);}
-function silentWav(){const n=4000,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,16000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}));}
-function unlock(){
-  try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}
-  try{
-    if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();
-    if(ac.state!=='running')ac.resume();
-    const b=ac.createBuffer(1,1,22050),s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(0);
-    if(!silentEl){silentEl=new Audio(silentWav());silentEl.loop=true;silentEl.setAttribute('playsinline','');}
-    return true;
-  }catch(e){toast('这个浏览器放不出声音');return false;}
+const wavCache=new Map();
+function toWav(buf){const n=buf.length,ab=new ArrayBuffer(44+n*2),v=new DataView(ab),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,SR,true);v.setUint32(28,SR*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);for(let i=0;i<n;i++){const x=Math.max(-1,Math.min(1,buf[i]));v.setInt16(44+i*2,x*32000,true);}return URL.createObjectURL(new Blob([ab],{type:'audio/wav'}));}
+function render(seq,u){
+  const key=seq+'|'+u;if(wavCache.has(key))return wavCache.get(key);
+  const notes=[];let t=0;
+  seq.trim().split(/\s+/).forEach(tk=>{const dash=(tk.match(/-/g)||[]).length,half=tk.includes('_'),n=tk.replace(/[-_]/g,'');const d=u*(1+dash)/(half?2:1);if(n!=='R')notes.push([freq(n),t,d]);t+=d;});
+  const total=t+.5,buf=new Float32Array(Math.ceil(total*SR));
+  notes.forEach(([f,t0,d])=>{if(!f)return;const s0=Math.round(t0*SR),hold=d*.9,len=Math.min(buf.length-s0,Math.round((hold+.35)*SR)),w=2*Math.PI*f;
+    for(let i=0;i<len;i++){const tt=i/SR;let a=tt<.008?tt/.008:Math.exp(-2.2*tt);if(tt>hold)a*=Math.exp(-(tt-hold)*14);const ph=w*tt;buf[s0+i]+=a*.32*((2/Math.PI)*Math.asin(Math.sin(ph))+.25*Math.sin(2*ph));}});
+  const url=toWav(buf);wavCache.set(key,url);return url;
 }
-function ensureAC(){return unlock();}
-function tone(f,t0,dur){if(!f)return;const o=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain(),g2=ac.createGain();o.type='triangle';o2.type='sine';o.frequency.value=f;o2.frequency.value=f*2;g2.gain.value=.25;o2.connect(g2);g2.connect(g);o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.35,t0+.01);g.gain.exponentialRampToValueAtTime(.001,t0+dur+.35);o.start(t0);o2.start(t0);o.stop(t0+dur+.4);o2.stop(t0+dur+.4);live.push(o,o2);o.onended=()=>{live=live.filter(x=>x!==o&&x!==o2);};}
-function stopAll(){live.forEach(o=>{try{o.stop();}catch(e){}});live=[];clearTimeout(loopT);playing=null;if(silentEl){try{silentEl.pause();}catch(e){}}updBtns();}
+let playing=null;const player=new Audio();player.setAttribute('playsinline','');player.preload='auto';
+player.addEventListener('ended',()=>{if(!player.loop){playing=null;updBtns();}});
+function session(){try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}}
+function stopAll(){try{player.pause();player.currentTime=0;}catch(e){}playing=null;updBtns();}
 function updBtns(){document.querySelectorAll('[data-demo]').forEach(b=>{const on=playing&&b.dataset.pid===playing;b.classList.toggle('playing',!!on);const l=b.dataset.lbl||'▶ 听示范';b.firstChild.textContent=on?'■ 停止 · '+l.replace('▶ ',''):l;});}
 function playSeq(seq,opt={}){
   const id=opt.id||seq;
   if(playing===id){stopAll();return;}
-  if(!unlock())return;
-  stopAll();playing=id;updBtns();
-  if(silentEl)silentEl.play().catch(()=>{});
-  const u=opt.unit||.42;
-  const go=()=>{if(playing!==id)return;let t=ac.currentTime+.08;const t0=t;
-    seq.trim().split(/\s+/).forEach(tk=>{const dash=(tk.match(/-/g)||[]).length,half=tk.includes('_'),n=tk.replace(/[-_]/g,'');const d=u*(1+dash)/(half?2:1);if(n!=='R')tone(freq(n),t,d*.9);t+=d;});
-    loopT=setTimeout(()=>{if(playing!==id)return;if(opt.loop)go();else stopAll();},(t-t0)*1000+(opt.loop?700:400));};
-  if(ac.state==='running')go();else ac.resume().then(go,go);
+  session();
+  const url=render(seq,opt.unit||.42);
+  try{player.pause();}catch(e){}
+  player.src=url;player.loop=!!opt.loop;player.currentTime=0;
+  playing=id;updBtns();
+  const p=player.play();if(p&&p.catch)p.catch(()=>{playing=null;updBtns();toast('没放出来：请再点一次，并检查音量');});
 }
+function keyNote(n){session();const a=new Audio(render(n+'-',.35));a.setAttribute('playsinline','');const p=a.play();if(p&&p.catch)p.catch(()=>{});}
 
 // ===== 界面 =====
 const $=id=>document.getElementById(id);
@@ -456,8 +455,7 @@ document.addEventListener('click',async e=>{
   if(t.id==='bReset'){S=fresh();await save();toast('已清空');show('today');return;}
 });
 document.addEventListener('input',e=>{if(e.target.id==='fMin'||e.target.id==='fNote'){const d=S.draft._s=S.draft._s||{};d[e.target.id==='fMin'?'min':'note']=e.target.value;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(err){}}});
-document.addEventListener('touchend',()=>{if(!ac||ac.state!=='running')unlock();},{passive:true});
-$('kb').addEventListener('pointerdown',e=>{const k=e.target.closest('[data-n]');if(!k)return;e.preventDefault();if(!ensureAC())return;tone(freq(k.dataset.n),ac.currentTime,.6);k.classList.add('dn');setTimeout(()=>k.classList.remove('dn'),180);});
+$('kb').addEventListener('click',e=>{const k=e.target.closest('[data-n]');if(!k)return;keyNote(k.dataset.n);k.classList.add('dn');setTimeout(()=>k.classList.remove('dn'),180);});
 
 loadLocal();renderToday();
 (async()=>{

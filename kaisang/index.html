@@ -80,20 +80,26 @@ footer{margin-top:26px;color:var(--dim);font-size:14px}
 #stage{margin:0 -16px;background:#1f0409;aspect-ratio:16/9;position:relative;display:grid;place-items:center;overflow:hidden}
 #stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 #lyr{text-align:center;padding:0 18px;font-size:19px;color:var(--dim)}#lyr b{display:block;font-size:27px;line-height:1.35;color:var(--ink);margin:8px 0}
-#cv{display:block;width:calc(100% + 32px);margin:0 -16px;height:190px;background:var(--deep)}
+#cv{display:block;width:calc(100% + 32px);margin:0 -16px;height:240px;background:var(--deep)}
+#cmp{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px;margin-top:10px}#cmp div{background:var(--deep);border-radius:12px;padding:8px 10px}#cmp small{display:block;line-height:1.3}#cmp b{font-size:24px;line-height:1.2;font-variant-numeric:tabular-nums}#cmp .t b{color:var(--coral)}#cmp .m b{color:var(--mint)}
 #hud{display:flex;align-items:baseline;gap:12px;padding:10px 0;min-height:64px}#hud strong{font-size:40px;line-height:1;color:var(--mint);font-variant-numeric:tabular-nums}#hud span{flex:1}
 #lv{height:6px;border-radius:3px;background:var(--deep);overflow:hidden}#lv i{display:block;height:100%;width:0;background:var(--mint)}
 .seg{display:flex;background:var(--deep);border-radius:12px;padding:4px;gap:4px}.seg button{flex:1;border-radius:9px;color:var(--dim)}.seg [aria-pressed=true]{background:var(--ink);color:#4a0d1b;font-weight:600}
 .big{width:100%;min-height:58px;font-size:20px;border-radius:16px;margin:14px 0 8px}
 .step{display:flex;align-items:center;gap:8px}.step button{width:44px;background:var(--card);border-radius:12px;font-size:22px}.step output{width:64px;text-align:center}
+#fav[aria-pressed=true]{background:var(--coral);color:#3a0510}
 .note{background:var(--card);border-radius:12px;padding:12px 14px;margin:12px 0}
 label.f{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:10px}
 details{margin:12px 0;border-top:1px solid #6a2434}summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
 </style>
-<div class="bar"><button class="x" data-home aria-label="返回">‹</button><div><b id="st"></b><small id="sa"></small></div></div>
+<div class="bar"><button class="x" data-home aria-label="返回">‹</button><div><b id="st"></b><small id="sa"></small></div><button class="btn" id="fav" aria-pressed="false">收藏</button></div>
 <div id="stage"><div id="yt"></div><div id="lyr"></div></div>
 <canvas id="cv" aria-label="实时音高线"></canvas>
-<div id="live" hidden><div id="hud"><strong id="sc">–</strong><span id="hint" role="status"></span><small id="clk"></small></div><div id="lv"><i></i></div>
+<div id="live" hidden><div id="cmp"><div class="t"><small id="cl">标准音</small><b id="ct">–</b></div><div class="m"><small>你唱的</small><b id="cm">–</b></div><div><small>差多少</small><b id="cd">–</b></div></div><div id="hud"><strong id="sc">–</strong><span id="hint" role="status"></span><small id="clk"></small></div><div id="lv"><i></i></div>
+<input type="range" id="seek" min="0" max="1000" value="0" aria-label="演唱进度，拖动可跳到任意位置">
+<div class="row"><button class="btn g" id="back">退 10 秒重唱</button><button class="btn g" id="skip">跳过伴奏</button></div>
+<div class="chips" id="fxl" aria-label="演唱效果"></div>
+<label class="f" id="bv"><span>伴奏音量</span><input type="range" id="bed" min="0" max="150" value="85"></label>
 <label class="f" id="gv"><span>原唱带唱</span><input type="range" id="guide" min="0" max="100" value="0"></label>
 <label class="f"><span>耳返</span><input type="range" id="mon" min="0" max="100" value="0"></label>
 <div class="row"><button class="btn g" id="pause">暂停</button><button class="btn g" id="again">重唱</button><button class="btn pri g" id="done">唱完了</button></div></div>
@@ -102,7 +108,7 @@ details{margin:12px 0;border-top:1px solid #6a2434}summary{min-height:44px;displ
 <div id="part"><h2 id="ph">你唱哪部分？</h2><div class="seg" id="roles"><button data-r="独唱">独唱</button><button data-r="男声">男声</button><button data-r="女声">女声</button></div></div>
 <div id="keyrow" class="row" style="margin-top:14px"><span class="g">升降调</span><div class="step"><button data-k="-1" aria-label="降调">−</button><output id="key">原调</output><button data-k="1" aria-label="升调">+</button></div></div>
 <button class="btn pri big" id="go">开始唱</button>
-<button class="btn" id="invite" style="width:100%">发链接，邀请对方唱另一半</button>
+<button class="btn" id="invite" style="width:100%">发链接，和对方合唱</button><p class="note rs" role="status" hidden></p>
 <p class="dim" id="tip"></p>
 <details id="swap"><summary>换一个伴奏</summary><div class="chips" id="alts" style="margin-top:0"></div><p><a id="find" target="_blank" rel="noopener">在 YouTube 找这首歌的伴奏</a>，复制视频链接贴到这里：</p><div class="row"><input type="text" id="url" class="g" placeholder="YouTube 链接" autocomplete="off" style="flex:1"><button class="btn" id="use">使用</button></div><p>或者 <button class="btn" id="imp2">导入音频文件</button>，可以和原唱逐句对比。</p></details></div>
 </div>
@@ -118,24 +124,32 @@ audio{width:100%;margin:6px 0}
 <div class="bar"><button class="x" data-home aria-label="返回">‹</button><div><b id="rt"></b><small id="ra"></small></div></div>
 <div id="tot"><strong id="rs"></strong><div><b id="rg"></b><p id="rw"></p></div></div>
 <div id="mets"></div>
-<div id="pw"><h2>逐句得分</h2><div id="phr"></div><p class="dim">点一根柱子，从那一句开始听。</p></div>
-<h2>你的录音</h2><p id="ms" role="status" class="dim">正在混音…</p><audio id="au" controls playsinline hidden></audio>
+<div id="pw"><h2>逐句得分</h2><div id="phr"></div><p class="dim">点一根柱子，听那一句，并看音高对比。</p><canvas id="cc" hidden aria-label="这一句的音高对比" style="display:block;width:100%;height:200px;background:var(--deep);border-radius:12px"></canvas><p class="dim" id="ccl" hidden>粉色块是标准音，薄荷色线是你唱的，竖条越长差得越多。</p></div>
+<div id="fxz"><h2>演唱效果</h2><div class="chips" id="fxr"></div><h2>修音</h2><div class="seg" id="tune"><button data-n="0">不修</button><button data-n="0.6">自然</button><button data-n="1">强力</button></div><div class="row" style="margin-top:8px"><button class="btn g" id="gate" aria-pressed="true">降噪：开</button></div></div>
+<h2>你的录音</h2><p id="ms" role="status" class="dim">正在混音…</p><audio id="voice" autoplay playsinline hidden></audio><audio id="au" controls playsinline hidden></audio>
 <div class="row"><button class="btn pri g" id="save" disabled>保存到手机</button><button class="btn g" id="retry">再唱一次</button></div>
 <div id="withv" hidden><button class="btn" id="watch" style="width:100%;margin-top:10px">配着伴奏视频一起听</button></div>
 <details id="mixd"><summary>调混音</summary>
 <label class="f"><span>人声</span><input type="range" id="mv" min="0" max="200" value="100"></label>
 <label class="f" id="mil"><span>伴奏</span><input type="range" id="mi" min="0" max="200" value="100"></label>
-<label class="f"><span>混响</span><input type="range" id="mr" min="0" max="100" value="35"></label>
+<label class="f"><span>效果强度</span><input type="range" id="mr" min="0" max="200" value="100"></label>
 <label class="f"><span>人声对齐 <small id="mol"></small></span><input type="range" id="mo" min="-300" max="300" step="10" value="0"></label>
 <button class="btn" id="remix">重新混音</button></details>
-<div id="dz"><h2>合唱</h2><p>把你这一轨发给对方，或者选对方发来的那一轨来合成。</p><div class="row"><button class="btn g" id="sendstem">发我的声音</button><button class="btn pri g" id="merge">选对方的录音</button></div><button class="btn" id="inv2" style="width:100%;margin-top:10px">发链接，请对方来录另一半</button>
+<div id="dz"><h2>合唱</h2><button class="btn pri" id="inv2" style="width:100%">发链接，让对方听着我唱另一半</button><p class="note rs" role="status" hidden></p><p class="dim">你这一轨会上传，拿到链接的人都能听到。对方唱完，你打开 app 就会自动合成。</p>
 <div id="mixer" class="note" hidden><b>两个人的声音</b><input type="range" id="dpos" min="0" max="1000" value="0" aria-label="试听位置"><label class="f"><span>对方音量</span><input type="range" id="dvol" min="0" max="200" value="100"></label><label class="f"><span>对方对齐 <small id="dol"></small></span><input type="range" id="dof" min="-600" max="600" step="10" value="0"></label><label class="f" id="bofl" hidden><span>伴奏对齐 <small id="bol"></small></span><input type="range" id="bof" min="-15000" max="15000" step="50" value="0"></label><div class="row"><button class="btn g" id="dplay">试听</button><button class="btn pri g" id="dsave">生成合唱文件</button></div></div>
-<p class="dim">合唱文件里是两个人的声音。想连伴奏一起合进去，选文件时把伴奏音频也选上（文件名带“伴奏”）。</p></div>
+<details><summary>改用文件来传</summary><p>对方暂时不在线时，可以把录音文件发到微信，或者选对方发来的文件。</p><div class="row"><button class="btn g" id="sendstem">发我的声音</button><button class="btn g" id="merge">选对方的录音</button></div></details><p class="dim">合唱文件里是两个人的声音。想连伴奏一起合进去，选文件时把伴奏音频也选上（文件名带“伴奏”）。</p></div>
 <input type="file" id="mfile" multiple hidden>
 </div>
 
 <div id="sheet" hidden><style>#sheet{position:fixed;inset:0;background:#1f0409cc;display:grid;align-items:end;z-index:9}#sheet>div{background:var(--bg);border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));max-width:720px;width:100%;margin:auto auto 0;display:grid;gap:10px;max-height:90vh;overflow:auto}#sheet h2,#sheet p{margin:0}#toast{position:fixed;left:16px;right:16px;bottom:calc(24px + env(safe-area-inset-bottom));margin:auto;max-width:440px;background:var(--ink);color:#4a0d1b;border-radius:14px;padding:12px 16px;z-index:10;text-align:center}</style><div role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status" hidden></div>
+<div id="sky" aria-hidden="true"></div>
+<div id="react" hidden><div class="chips" id="rx" aria-label="给对方发表情"></div></div>
+<style>
+#sky{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:8}#sky span{position:absolute;left:0;top:0;line-height:1;will-change:transform,opacity;white-space:nowrap}#sky .say{background:var(--ink);color:#4a0d1b;font-weight:700;font-size:22px;padding:10px 18px;border-radius:22px}
+#react{position:fixed;left:0;right:0;bottom:0;z-index:7;background:var(--deep);padding:6px 16px calc(6px + env(safe-area-inset-bottom))}#rx{margin:0 -16px}#rx button{font-size:26px;min-width:52px;padding:0 10px}#rx .w{font-size:16px;font-weight:600}
+body.rxon .page{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+</style>
 
 <script id="dsp">
 // ===== 音频算法：FFT / 中置人声分离 / 变调 / 音高检测 / 打分 =====
@@ -329,10 +343,35 @@ function scoreTake(me, ref, frames, loose, duet, lat = .08) {
   return out;
 }
 
+// 降噪：安静处压低底噪，唱的时候不动
+function denoise(x, sr) {
+  const w = Math.round(sr * .01), n = Math.ceil(x.length / w), e = new Float32Array(n); for (let i = 0; i < n; i++) { let s = 0; const a = i * w, b = Math.min(x.length, a + w); for (let j = a; j < b; j++) s += x[j] * x[j]; e[i] = Math.sqrt(s / w); }
+  const nz = Array.from(e).filter(v => v > 0).sort((a, b) => a - b), fl = nz[Math.floor(nz.length * .12)] || 0, top = nz[Math.floor(nz.length * .95)] || 0, th = Math.min(fl * 2.5, top * .06), g = new Float32Array(n);
+  let hold = 0, c = 1; for (let i = 0; i < n; i++) { const on = e[i] > th || (e[i + 2] || 0) > th; hold = on ? 18 : hold - 1; const t = hold > 0 ? 1 : .12; c += (t - c) * (t > c ? .6 : .12); g[i] = c; }
+  const o = new Float32Array(x.length); for (let i = 0; i < x.length; i++) { const k = i / w, a = k | 0, f = k - a; o[i] = x[i] * (g[a] * (1 - f) + (g[a + 1] ?? g[a]) * f); } return o;
+}
+// 修音：按音高周期切片，再以目标周期重新排列（PSOLA）；变声时连共鸣一起移
+function retune(x, sr, p, ref, lag, str, shift) {
+  const n = x.length, F = p.length, r = new Float32Array(F); let cx = 0, cy = 0; for (const v of p) if (v) { cx += Math.cos(2 * Math.PI * v); cy += Math.sin(2 * Math.PI * v); }
+  const tn = Math.atan2(cy, cx) / (2 * Math.PI);
+  let cur = 0; for (let i = 0; i < F; i++) { if (!p[i]) { cur = 0; continue; } let q = p[i]; const rf = ref && ref[i - lag]; if (str) { const m = ((p[i - 1] || p[i]) + p[i] + (p[i + 1] || p[i])) / 3; let d = rf ? fold(rf - m) : Math.round(m - tn) + tn - m; if (Math.abs(d) > 2.5) d = 0; cur += (d - cur) * (str >= 1 ? 1 : .45); q = p[i] + cur * str; } r[i] = q - p[i]; }
+  const o = new Float32Array(n), at = t => { const k = (t / sr - .046) / HOP_T, a = Math.max(0, Math.min(F - 1, Math.round(k))); return a; };
+  const fm = Math.pow(2, shift / 12), un = Math.round(sr * .006); let ta = 0, ts = 0; const marks = [];
+  while (ta < n) { const i = at(ta), v = p[i], T = v ? sr / (440 * Math.pow(2, (v - 69) / 12)) : un; let c = Math.round(ta); if (v) { let b = -1, w = Math.round(T * .3); for (let j = c - w; j <= c + w; j++) if (j >= 0 && j < n && x[j] > b) { b = x[j]; } let bj = c; for (let j = c - w; j <= c + w; j++) if (x[j] === b) { bj = j; break; } c = marks.length && marks[marks.length - 1].v ? Math.round(c * .5 + bj * .5) : bj; } marks.push({ c, T, v, d: v ? r[i] + shift : 0 }); ta = Math.max(ta + 1, c + T); }
+  let k = 0; const wsum = new Float32Array(n);
+  while (ts < n && marks.length) {
+    while (k < marks.length - 1 && Math.abs(marks[k + 1].c - ts) <= Math.abs(marks[k].c - ts)) k++;
+    const m = marks[k], h = Math.max(2, Math.round(m.T)), sf = m.v ? fm : 1, hh = Math.round(h / sf), c0 = Math.round(ts);
+    for (let j = -hh; j < hh; j++) { const q = c0 + j; if (q < 0 || q >= n) continue; const u = m.c + j * sf, a = Math.floor(u), f = u - a, w = .5 + .5 * Math.cos(Math.PI * j / hh); o[q] += ((x[a] || 0) * (1 - f) + (x[a + 1] || 0) * f) * w; wsum[q] += w; }
+    ts += m.v ? m.T / Math.pow(2, m.d / 12) : m.T;
+  }
+  for (let i = 0; i < n; i++) if (wsum[i] > 1) o[i] /= wsum[i]; return o;
+}
+
 </script>
 <script id="app">
 {
-const VERSION = 'v1.2.0';
+const VERSION = 'v1.7.0';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const IN_CLAUDE = !!window.claude || /claude/.test(location.hostname);   // Claude 预览里不能嵌 YouTube
 const mmss = t => { t = Math.max(0, t | 0); return (t / 60 | 0) + ':' + String(t % 60).padStart(2, '0'); };
@@ -421,6 +460,7 @@ const work = (cmd, data, transfer = [], prog) => new Promise((ok, no) => {
 onmessage=e=>{const{cmd,d}=e.data,P=v=>postMessage({p:v});try{let o,t=[];
 if(cmd==='sep'){o=separate(d.L,d.R,P);t=[o.L.buffer,o.R.buffer,o.V.buffer];if(d.track)o.ref=pitchTrack(o.V,SR,.8,.004).p}
 if(cmd==='shift'){o=pitchShift(d.ch,d.k);t=o.map(x=>x.buffer)}
+if(cmd==='voice'){o=d.x;if(d.gate)o=denoise(o,d.sr);if((d.tune||d.shift)&&d.p)o=retune(o,d.sr,d.p,d.ref,d.lag,d.tune,d.shift);t=[o.buffer]}
 if(cmd==='track')o=pitchTrack(d.x,d.sr,d.c,d.f);
 if(cmd==='mp3'){let got=0;for(const u of d.urls){try{importScripts(u);got=1;break}catch(x){}}if(!got)throw Error('mp3');
 const n=d.ch.length,enc=new lamejs.Mp3Encoder(n,d.sr,d.kbps),out=[],B=1152,I=d.ch.map(c=>{const s=new Int16Array(c.length);for(let i=0;i<c.length;i++)s[i]=Math.max(-1,Math.min(1,c[i]))*32767;return s});
@@ -451,11 +491,13 @@ async function saveFile(blob, name, text) {
 let filter = '能直接唱', mineIds = new Set();
 const vidOf = s => vids[s.id] || s.v;
 const canSing = s => s.synth || mineIds.has(s.id) || (!IN_CLAUDE && vidOf(s));
+let favs = new Set(ls.get('ks.fav', [])), best = {};
+$('fav').onclick = () => { const id = cur.id; favs.has(id) ? favs.delete(id) : favs.add(id); ls.set('ks.fav', [...favs]); $('fav').setAttribute('aria-pressed', favs.has(id)); $('fav').textContent = favs.has(id) ? '已收藏' : '收藏'; };
 function drawList() {
-  const q = $('q').value.trim().toLowerCase(), pool = IN_CLAUDE ? songs : songs.filter(canSing), names = IN_CLAUDE ? ['能直接唱', '全部', ...new Set(pool.map(s => s.a))] : ['全部', ...new Set(pool.map(s => s.a))]; if (!names.includes(filter)) filter = '全部';
+  const q = $('q').value.trim().toLowerCase(), pool = IN_CLAUDE ? songs : songs.filter(canSing), names = IN_CLAUDE ? ['能直接唱', '全部', ...new Set(pool.map(s => s.a))] : ['全部', ...new Set(pool.map(s => s.a))]; if (pool.some(s => favs.has(s.id))) names.splice(1, 0, '收藏'); if (!names.includes(filter)) filter = '全部';
   $('chips').innerHTML = names.map(n => `<button aria-pressed="${n === filter}" data-f="${esc(n)}">${esc(n)}</button>`).join('');
-  const l = pool.filter(s => q ? (s.t + s.a).toLowerCase().includes(q) : filter === '全部' || (filter === '能直接唱' ? canSing(s) : s.a === filter));
-  $('list').innerHTML = l.map(s => `<button class="song" data-id="${esc(s.id)}"><span><b>${esc(s.t)}</b><small>${esc(s.a)}${mineIds.has(s.id) ? '，有原唱对比' : ''}</small></span>${canSing(s) ? '<i>唱</i>' : '<i class="no">选伴奏</i>'}</button>`).join('') || `<p>曲库里没有“${esc(q)}”。</p><button class="btn" id="addq">按这个歌名添加</button>`;
+  const l = pool.filter(s => q ? (s.t + s.a).toLowerCase().includes(q) : filter === '全部' || (filter === '收藏' && favs.has(s.id)) || (filter === '能直接唱' ? canSing(s) : s.a === filter));
+  $('list').innerHTML = l.map(s => `<button class="song" data-id="${esc(s.id)}"><span><b>${esc(s.t)}</b><small>${esc(s.a)}${mineIds.has(s.id) ? '，有原唱对比' : ''}${best[s.id] ? '，最高 ' + best[s.id] + ' 分' : ''}</small></span>${canSing(s) ? '<i>唱</i>' : '<i class="no">选伴奏</i>'}</button>`).join('') || `<p>曲库里没有“${esc(q)}”。</p><button class="btn" id="addq">按这个歌名添加</button>`;
 }
 $('q').oninput = drawList;
 $('chips').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { filter = b.dataset.f; $('q').value = ''; const x = $('chips').scrollLeft; drawList(); $('chips').scrollLeft = x; } };
@@ -467,8 +509,8 @@ const urls = new Set();
 async function drawMine() {
   const m = await store.all('songs'); mineIds = new Set(m.map(s => s.id));
   $('mylist').innerHTML = m.map(s => `<div class="row" style="flex-wrap:nowrap"><button class="song" data-id="${esc(s.id)}"><span><b>${esc(s.t)}</b><small>${esc(s.a)}，${{ orig: '自动去人声', inst: '纯伴奏', pair: '伴奏 + 原唱' }[s.kind]}${s.lrc ? '，有歌词' : ''}</small></span><i>唱</i></button><button class="btn" data-del="${esc(s.id)}">删除</button></div>`).join('') || '<p class="dim">还没有导入的歌。</p>';
-  const r = await store.all('recs');
-  $('reclist').innerHTML = r.map(x => `<div class="rec"><div class="row" style="flex-wrap:nowrap"><strong>${x.duet ? '合' : x.score ?? '–'}</strong><span class="g"><b>${esc(x.t)}</b><br><small>${esc(x.a)}${x.role && x.role !== '独唱' ? '，' + esc(x.role) : ''}，${new Date(x.at).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</small></span></div><div class="row">${x.pending ? `<button class="btn pri g" data-play="${x.id}">生成录音</button>` : `<button class="btn g" data-play="${x.id}">播放</button><button class="btn g" data-save="${x.id}">保存</button>`}${x.stem ? `<button class="btn g" data-duet="${x.id}">合唱</button>` : ''}<button class="btn g" data-rm="${x.id}">删除</button></div></div>`).join('') || '<p class="dim">唱完的录音会留在这里。</p>';
+  const r = await store.all('recs'); best = {}; r.forEach(x => { if (x.songId && x.score) best[x.songId] = Math.max(best[x.songId] || 0, x.score); });
+  $('reclist').innerHTML = r.map(x => `<div class="rec"><div class="row" style="flex-wrap:nowrap"><strong>${x.duet ? '合' : x.from ? 'TA' : x.score ?? '–'}</strong><span class="g"><b>${esc(x.t)}</b><br><small>${esc(x.a)}${x.role && x.role !== '独唱' ? '，' + esc(x.role) : ''}${x.fx ? '，' + esc(x.fx) : ''}，${new Date(x.at).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</small></span></div><div class="row">${x.pending ? `<button class="btn pri g" data-play="${x.id}">生成录音</button>` : `<button class="btn g" data-play="${x.id}">播放</button><button class="btn g" data-save="${x.id}">保存</button>`}${x.stem ? `<button class="btn g" data-duet="${x.id}">合唱</button>` : ''}<button class="btn g" data-rm="${x.id}">删除</button></div></div>`).join('') || '<p class="dim">唱完的录音会留在这里。</p>';
   drawList();
 }
 $('mylist').onclick = async e => { const b = e.target.closest('[data-id]'), d = e.target.dataset.del; if (d) { ask('删除这首导入的歌？', '录音不受影响。', '删除', async () => { await store.del('songs', d); drawMine(); }); } else if (b) { const m = mem.songs.get(b.dataset.id); openSong(songs.find(s => s.id === m.id) || { id: m.id, t: m.t, a: m.a, custom: 1 }, null, 'file'); start(); } };
@@ -500,14 +542,14 @@ $('file').onchange = async e => {
 
 // ---------- 打开一首歌 ----------
 let cur, mode, role = '独唱', key = 0, prepped = null, prepTok = 0, invited = false;
-const page = p => { ['home', 'sing', 'res'].forEach(x => $(x).hidden = x !== p); scrollTo(0, 0); };
+const page = p => { ['home', 'sing', 'res'].forEach(x => $(x).hidden = x !== p); reactBar(); scrollTo(0, 0); };
 const say = m => { $('msg').hidden = !m; $('msg').textContent = m || ''; };
 function openSong(s, r, m) {
-  cur = s; role = r || '独唱'; partner = null; key = 0; prepTok++; $('au').pause();
+  cur = s; role = r || '独唱'; partner = null; if (guide && guide.v !== vidOf(s)) guide = null; key = 0; prepTok++; $('au').pause();
   mode = s.synth ? 'synth' : m === 'yt' ? 'yt' : mineIds.has(s.id) ? 'file' : 'yt'; const both = mineIds.has(s.id) && vidOf(s) && !IN_CLAUDE && !s.synth; $('srcs').hidden = !both; $('srcs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode));
   page('sing'); $('ready').hidden = false; $('live').hidden = true; say('');
-  $('st').textContent = s.t; $('sa').textContent = s.a; roles();
-  $('keyrow').hidden = mode === 'yt'; $('key').textContent = '原调'; $('swap').hidden = !!s.synth || (invited && role !== '独唱'); $('swap').open = false;
+  $('st').textContent = s.t; $('sa').textContent = s.a; $('fav').hidden = false; $('fav').setAttribute('aria-pressed', favs.has(s.id)); $('fav').textContent = favs.has(s.id) ? '已收藏' : '收藏'; roles();
+  $('keyrow').hidden = mode === 'yt'; $('key').textContent = '原调'; roomSay(); $('swap').hidden = !!s.synth || (invited && role !== '独唱'); $('swap').open = false;
   $('find').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(s.a.replace('自选', '') + ' ' + s.t + ' 伴奏 KTV'); $('url').value = '';
   drawAlts(); stopYT(); $('lyr').innerHTML = `<b>${esc(s.t)}</b>${esc(s.a)}`; resetTrace(null); $('go').disabled = false; $('go').textContent = '开始唱';
   if (mode === 'yt') {
@@ -520,16 +562,119 @@ $('srcs').onclick = e => { if (e.target.dataset.m) openSong(cur, e.target.datase
 function drawAlts() { const a = ALT[cur.id] || []; $('alts').hidden = !a.length; $('alts').innerHTML = a.map(([n, v]) => `<button aria-pressed="${v === vidOf(cur)}" data-v="${v}">${n}</button>`).join(''); }
 $('alts').onclick = e => { const v = e.target.dataset.v; if (v) setVid(v); };
 function setVid(v) { vids[cur.id] = v; ls.set('ks.vids', vids); if (cur.custom && !songs.find(s => s.id === cur.id)) songs.push(cur), ls.set('ks.custom', [...ls.get('ks.custom', []), { id: cur.id, t: cur.t, a: cur.a, custom: 1 }]); openSong(cur, role, 'yt'); }
+// ---------- 表情互动：两人连上后随时能发 ----------
+// 每种都有自己的动作：rain 落下、up 飘起、throw 砸屏、run 跑过、boom 炸开、big 弹大
+const RX = [['🌹', 'rain', '送了你一束花'], ['👏', 'up', '在鼓掌', 'clap'], ['❤️', 'up', '给你比心'], ['💯', 'big', '给你满分'], ['🔥', 'rain', '说你唱炸了'], ['🎆', 'boom', '放了烟花', 'pop'], ['😂', 'up', '笑出了声'], ['🥹', 'big', '听哭了'], ['🥚', 'throw', '扔了个鸡蛋', 'splat'], ['🍅', 'throw', '扔了个番茄', 'splat'], ['🐷', 'run', '派了一只猪'], ['🙉', 'big', '捂住了耳朵'], ['🍻', 'big', '敬你一杯', 'pop'], ['好听！', 'say'], ['该你了', 'say'], ['稳住！', 'say'], ['跑调啦哈哈', 'say'], ['再来一遍', 'say']];
+$('rx').innerHTML = RX.map((x, i) => `<button data-i="${i}"${x[1] === 'say' ? ' class="w"' : ''} aria-label="${x[1] === 'say' ? x[0] : x[2]}">${x[0]}</button>`).join('');
+function reactBar() { const on = !!R?.on && $('home').hidden; $('react').hidden = !on; document.body.classList.toggle('rxon', on); }
+let rxT = 0; $('rx').onclick = e => { const i = e.target.dataset.i; if (i === undefined || performance.now() - rxT < 160) return; rxT = performance.now(); tell({ k: 'rx', i: +i }); show(+i, true); };
+function show(i, mine) {
+  const x = RX[i], sky = $('sky'); if (!x || sky.childElementCount > 90) return; const W = innerWidth, H = innerHeight, calm = matchMedia('(prefers-reduced-motion:reduce)').matches, rnd = (a, b) => a + Math.random() * (b - a);
+  const add = (t, size, frames, ms, delay = 0, ease = 'linear') => { const n = document.createElement('span'); n.textContent = t; n.style.fontSize = size + 'px'; sky.append(n); const a = n.animate(calm ? [{ transform: `translate(${W / 2 - size / 2}px,${H * .3}px)`, opacity: 1 }, { transform: `translate(${W / 2 - size / 2}px,${H * .3}px)`, opacity: 0 }] : frames, { duration: ms, delay, easing: ease, fill: 'both' }); a.onfinish = () => n.remove(); return n; };
+  const T = (a, b, s = 1, r = 0) => `translate(${a}px,${b}px) scale(${s}) rotate(${r}deg)`, e = x[0], k = calm ? 1 : mine ? .5 : 1;
+  if (x[1] === 'rain') for (let j = 0; j < 22 * k; j++) { const a = rnd(0, W - 30); add(e, rnd(22, 44), [{ transform: T(a, -60) }, { transform: T(a + rnd(-60, 60), H + 60, 1, rnd(-300, 300)) }], rnd(1800, 3400), rnd(0, 900)); }
+  if (x[1] === 'up') for (let j = 0; j < 14 * k; j++) { const a = rnd(W * .1, W * .85), d = rnd(-50, 50); add(e, rnd(26, 50), [{ transform: T(a, H, .4), opacity: 0 }, { transform: T(a + d, H * .6, 1.2), opacity: 1, offset: .3 }, { transform: T(a - d, H * .08, 1), opacity: 0 }], rnd(1500, 2600), rnd(0, 700), 'ease-out'); }
+  if (x[1] === 'big') add(e, 130, [{ transform: T(W / 2 - 65, H * .25, .1), opacity: 0 }, { transform: T(W / 2 - 65, H * .25, 1.25, -8), opacity: 1, offset: .25 }, { transform: T(W / 2 - 65, H * .25, 1, 8), offset: .45 }, { transform: T(W / 2 - 65, H * .25, 1.05, -4), opacity: 1, offset: .75 }, { transform: T(W / 2 - 65, H * .2, .8), opacity: 0 }], 1900, 0, 'ease-out');
+  if (x[1] === 'run') add(e, 84, Array.from({ length: 9 }, (_, j) => ({ transform: T(W + 20 - j / 8 * (W + 130), H * .42 - (j % 2) * 46, 1, j % 2 ? -12 : 8) })), 2600);
+  if (x[1] === 'boom') for (let b = 0; b < 3 * k; b++) { const cx = rnd(W * .2, W * .75), cy = rnd(H * .12, H * .45); for (let j = 0; j < 12; j++) { const q = j / 12 * 6.283, d = rnd(70, 130); add(j % 3 ? '✨' : e, 26, [{ transform: T(cx, cy, .2), opacity: 1 }, { transform: T(cx + Math.cos(q) * d, cy + Math.sin(q) * d, 1.1), opacity: 1, offset: .6 }, { transform: T(cx + Math.cos(q) * d, cy + Math.sin(q) * d + 60, .6), opacity: 0 }], 1300, b * 380, 'ease-out'); } }
+  if (x[1] === 'throw') { const cx = rnd(W * .2, W * .6), cy = rnd(H * .15, H * .45); add(e, 60, [{ transform: T(mine ? W / 2 : W + 40, H, 1.6) }, { transform: T(cx, cy, mine ? .4 : 1.4, 540) }], 480, 0, 'ease-in'); add(e === '🥚' ? '🍳' : '💥', 96, [{ transform: T(cx - 18, cy - 18, .3), opacity: 0 }, { transform: T(cx - 18, cy - 18, 1.2), opacity: 1, offset: .08 }, { transform: T(cx - 18, cy + 10, 1.1), opacity: 1, offset: .6 }, { transform: T(cx - 18, cy + 130, 1), opacity: 0 }], 2000, 470); }
+  if (x[1] === 'say') { const n = add(e, 22, [], 1), y = rnd(H * .15, H * .5); n.className = 'say'; n.getAnimations().forEach(a => a.cancel()); const w = n.offsetWidth, a = n.animate([{ transform: T(mine ? 16 : W - w - 16, y + 30, .6), opacity: 0 }, { transform: T(mine ? 16 : W - w - 16, y, 1), opacity: 1, offset: .12 }, { transform: T(mine ? 16 : W - w - 16, y, 1), opacity: 1, offset: .8 }, { transform: T(mine ? 16 : W - w - 16, y - 30, 1), opacity: 0 }], { duration: 2400, fill: 'both' }); a.onfinish = () => n.remove(); }
+  if (!mine) { if (x[2]) { const l = document.createElement('span'); l.className = 'say'; l.style.cssText = 'left:50%;top:9%;font-size:16px;translate:-50% 0'; l.textContent = '对方' + x[2]; sky.append(l); setTimeout(() => l.remove(), 1800); } blip(x[3]); }
+}
+// 音效直接合成，只在耳机里响，不会录进去
+function blip(k) { const c = S?.ctx; if (!k || !c || c.state !== 'running') return; const g = c.createGain(); g.gain.value = .12; g.connect(c.destination); const nz = (at, len, f) => { const b = c.createBuffer(1, Math.ceil(c.sampleRate * len), c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-6 * i / d.length); const s = c.createBufferSource(), q = c.createBiquadFilter(); q.type = 'bandpass'; q.frequency.value = f; s.buffer = b; s.connect(q).connect(g); s.start(c.currentTime + at); }; if (k === 'clap') for (let i = 0; i < 26; i++) nz(Math.random() * 1.6, .06, 900 + Math.random() * 1400); if (k === 'pop') for (let i = 0; i < 3; i++) nz(i * .38, .4, 700); if (k === 'splat') nz(.47, .22, 420); }
+
+// ---------- 合唱房间：两台手机直连，录音不经过任何服务器 ----------
+let R = null, guide = null, peerP = null;
+const PEER = { debug: 0, ...(window.__peer || {}) };
+const peerLib = () => peerP ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'peerjs.min.js'; s.onload = ok; s.onerror = () => { peerP = null; no(); }; document.head.append(s); });
+// 合唱录音存在你自己的 Supabase 里：房间号是随机的，拿到链接才听得到
+const CLOUD = window.__cloud || { url: 'https://gyydnfydjnmlqoknxyrt.supabase.co', key: 'sb_publishable_bShehZNXGj6okrNf8Hbj8A_mJV9-85n' };
+const cfile = (id, side, n) => `${id}-${side}${n}.mp3`;
+async function cloudGet(q, side) { let hit = null; for (let n = q.cn || 1; n < 10; n++) { let x; try { x = await fetch(`${CLOUD.url}/storage/v1/object/public/duets/${cfile(q.id, side, n)}?t=${Date.now()}`); } catch { return null; } if (!x.ok) break; hit = { n, buf: await x.arrayBuffer() }; } return hit; }
+async function cloudPut(x) {
+  const q = R; if (!q || x.sext !== 'mp3' || q.up === x.id) return; q.up = x.id; if (!q.on) roomSay('正在上传你的录音…');
+  for (let n = q.mn || 1; n < 10; n++) { let a; try { a = await fetch(`${CLOUD.url}/storage/v1/object/duets/${cfile(q.id, q.host ? 'a' : 'b', n)}`, { method: 'POST', headers: { apikey: CLOUD.key, 'content-type': 'audio/mpeg' }, body: new Blob([x.stem], { type: 'audio/mpeg' }) }); } catch { q.up = null; if (R === q && !q.on) roomSay('录音没传上去，网络恢复后会再试。'); setTimeout(() => R === q && cloudPut(x), 15000); return; }
+    if (a.ok) { q.mn = n + 1; q.cloud = x.id; if (R === q) { saveRoom(); if (!q.sent && !q.theirs) roomSay(q.host ? '你的录音已经传好。现在发链接，对方随时点开都能听着你的声音唱。' : '你的录音已经传回去了，对方打开就能听到合唱。'); } return; }
+    const m = await a.text().catch(() => ''); if (!/exist|duplicate|409/i.test(m + a.status)) { q.up = null; if (R === q && !q.on) roomSay('录音没传上去。两个人都开着页面时会直接互传，也可以用文件发。'); return; } }
+}
+// 等对方的录音：打开页面时查一次，之后每 12 秒看一眼
+async function cloudWatch(q) { clearTimeout(q.cw); if (R !== q || q.dead) return; if (!q.theirs && !document.hidden) { const h = await cloudGet(q, q.host ? 'b' : 'a'); if (h && R === q && !q.theirs) { q.cn = h.n; await hearData({ k: 'take', id: 'r' + Date.now(), role: q.role === '男声' ? '女声' : '男声', buf: h.buf, type: 'audio/mpeg' }); } } if (R === q) q.cw = setTimeout(() => cloudWatch(q), 12000); }
+const saveRoom = () => R && ls.set('ks.room', { id: R.id, host: R.host, role: R.role, v: R.v, t: R.t, a: R.a, rec: R.rec, sent: R.sent, got: R.got, up: R.cloud, cloud: R.cloud, mn: R.mn, cn: R.cn, ts: R.ts });
+function roomSay(m) { if (R && m !== undefined) R.msg = m; const show = R && R.msg && cur && R.v === vidOf(cur); reactBar(); document.querySelectorAll('.rs').forEach(p => { p.hidden = !show; p.textContent = show ? R.msg : ''; }); }
+const tell = o => { try { R?.conn?.open && R.conn.send(o); } catch {} };
+function hostRoom(v) {
+  if (R && R.host && R.v === v) { R.role = role; if (T?.rec?.stem && T.rec.vid === v && R.rec !== T.rec.id) { R.rec = T.rec.id; R.sent = false; } saveRoom(); sendTake(); if (T?.rec?.stem && T.rec.vid === v) cloudPut(T.rec); return; }
+  closeRoom(); const id = Array.from(crypto.getRandomValues(new Uint8Array(10)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
+  R = { id, host: true, role, v, t: cur.t, a: cur.a, rec: T?.rec?.stem && T.rec.vid === v ? T.rec.id : null, sent: false, ts: Date.now() }; saveRoom(); openRoom();
+}
+function joinRoom(id, v, t, a, rl) { const o = ls.get('ks.room', null); closeRoom(); R = o && o.id === id && !o.host ? { ...o, role: rl } : { id, host: false, role: rl, v, t, a, rec: null, sent: false, ts: Date.now() }; saveRoom(); openRoom(); }
+function closeRoom() { if (!R) return; const q = R; R = null; reactBar(); q.dead = true; clearTimeout(q.tm); clearTimeout(q.cw); try { q.peer && q.peer.destroy(); } catch {} }
+async function openRoom() {
+  const q = R; if (!q || q.dead) return; if (!q.cw) { cloudWatch(q); const m = q.rec && mem.recs.get(q.rec); if (m?.stem && q.cloud !== m.id) cloudPut(m); } roomSay(q.host ? '正在准备合唱链接…' : '正在连对方的手机…');
+  const again = (ms, m) => { if (q.dead || R !== q) return; if (m && !q.cloud && !q.theirs) roomSay(m); clearTimeout(q.tm); q.tm = setTimeout(() => { try { q.peer && q.peer.destroy(); } catch {} q.conn = null; q.on = false; openRoom(); }, ms); };
+  try { await peerLib(); } catch { return again(8000, '合唱连接没载入，稍后会自动重试。'); }
+  if (q.dead || R !== q) return;
+  const p = q.peer = q.host ? new Peer('kaisang-' + q.id, PEER) : new Peer(PEER), mine = () => R === q && q.peer === p;
+  p.on('open', () => { if (!mine()) return; if (q.host) roomSay(q.on || q.up || q.theirs ? undefined : '链接可以发了。对方点开就会自动连上，你们能同时唱，也能你先录好让他接着唱。'); else dial(); });
+  p.on('connection', c => mine() && bind(c));
+  p.on('call', c => { if (!mine()) return; q.call = c; if (S?.stream) { c.answer(S.stream); hear(c); } });
+  p.on('disconnected', () => { if (mine()) setTimeout(() => { if (mine() && !p.destroyed && p.disconnected) try { p.reconnect(); } catch {} }, 3000); });
+  p.on('error', e => { if (!mine()) return; if (e.type === 'peer-unavailable') { clearTimeout(q.tm); q.tm = setTimeout(() => mine() && dial(), 4000); if (!q.theirs && !q.cloud) roomSay('对方现在没开着页面。你可以先唱，唱完会自动传给他。'); } else if (e.type === 'unavailable-id') again(6000); else if (!q.on) again(6000, '合唱连接断了，正在重试。'); });
+  const dial = () => { if (!mine() || q.on) return; const c = p.connect('kaisang-' + q.id, { reliable: true }); bind(c); clearTimeout(q.tm); q.tm = setTimeout(() => { if (mine() && !q.on) { try { c.close(); } catch {} dial(); } }, 12000); };
+  const bind = c => {
+    c.on('open', () => { if (!mine()) return; q.conn = c; q.on = true; q.ready = q.live = false; clearTimeout(q.tm); roomSay(q.theirs ? undefined : q.rec ? '对方在线，正在把你的录音传过去…' : '对方在线。都点“开始唱”，就能同时唱，也能听到对方。'); tell({ k: 'hi', role: q.role }); sendTake(); });
+    c.on('data', d => mine() && q.conn === c && hearData(d));
+    const off = () => { if (!mine() || q.conn !== c) return; q.on = q.ready = q.live = false; q.conn = null; endCall(); if (S?.gate) S.gate(); roomSay('对方离开了页面，回来会自动重连。'); reactBar(); if (!q.host) q.tm = setTimeout(dial, 3000); };
+    c.on('close', off); c.on('error', off); c.on('iceStateChanged', x => (x === 'failed' || x === 'closed') && off());
+  };
+}
+function sendTake() { const x = R?.rec && mem.recs.get(R.rec); if (x?.stem && R.on && !R.sent) tell({ k: 'take', id: x.id, role: x.role, v: x.vid, type: x.sext === 'wav' ? 'audio/wav' : 'audio/mpeg', buf: x.stem.slice(0) }); }
+function roomTake(x) { if (!R || x.vid !== R.v || x.duet || !x.stem || x.role === '独唱') return; R.rec = x.id; R.sent = false; saveRoom(); sendTake(); cloudPut(x); if (R.on) roomSay('正在把你的录音传给对方…'); if (R.theirs) autoMerge(x); }
+async function hearData(d) {
+  if (!d || typeof d !== 'object') return;
+  if (d.k === 'take' && d.buf && /^r\d+$/.test(d.id)) {
+    const ab = d.buf instanceof ArrayBuffer ? d.buf : d.buf.buffer.slice(d.buf.byteOffset, d.buf.byteOffset + d.buf.byteLength), rl = ['男声', '女声'].includes(d.role) ? d.role : '另一半'; let b; try { b = await decode(ab); } catch { return; } if (!R) return;
+    const v = R.v; await store.put('recs', { id: 'p' + d.id, t: R.t + '（对方唱的）', a: R.a, role: rl, score: null, at: Date.now(), mix: ab, type: d.type === 'audio/wav' ? 'audio/wav' : 'audio/mpeg', ext: d.type === 'audio/wav' ? 'wav' : 'mp3', vid: v, from: 1 });
+    R.theirs = { b, id: d.id }; R.got = d.id; saveRoom(); tell({ k: 'ok', id: d.id });
+    const x = R.rec && mem.recs.get(R.rec); if (x?.stem) return autoMerge(x);
+    guide = { buf: b, v }; if (S?.gate) S.gate(); roomSay('收到对方的录音了。点“开始唱”，会听着他的声音一起唱。');
+  }
+  if (d.k === 'ok' && d.id === R.rec) { R.sent = true; saveRoom(); roomSay(R.theirs ? '两边的录音都传好了。' : '对方收到你的录音了，等他唱完会自动传回来。'); }
+  if (d.k === 'ready') { R.ready = true; if (S?.gate) S.go?.(); else roomSay('对方准备好了，点“开始唱”一起唱。'); }
+  if (d.k === 'rx' && Number.isInteger(d.i) && RX[d.i]) show(d.i, false);
+  if (d.k === 'jump' && S?.play && R.live && typeof d.v === 'number') { S.seg = null; yt.seekTo(d.v + .1, true); hint('对方跳了进度，已跟上'); }
+  if (d.k === 'go' && S?.gate) S.go2?.();
+  if (d.k === 'vt' && S?.play && R.live && !R.host && (R.fix = R.fix || 0) < 4) { const df = d.v + .06 - elapsed(); if (Math.abs(df) > .35 && Math.abs(df) < 20) { R.fix++; yt.seekTo(d.v + .3, true); } }
+}
+// 两人都点了开始才一起放伴奏；也可以不等
+function liveGate() {
+  const s = S; hint('等对方也点“开始唱”…'); $('pause').textContent = '不等了'; R.fix = 0; tell({ k: 'ready' });
+  return new Promise(res => {
+    const done = live => { if (!s.gate) return; s.gate = s.go = s.go2 = null; $('pause').textContent = '暂停'; hint(''); if (R) { R.live = live; R.ready = false; if (live && R.host && S === s) { try { R.call = R.peer.call(R.conn.peer, s.stream); hear(R.call); } catch {} } if (live && !R.host && R.call && S === s) { R.call.answer(s.stream); hear(R.call); } } res(); };
+    s.gate = () => done(false); s.go2 = () => done(true); s.go = () => { if (R.host) { tell({ k: 'go' }); setTimeout(() => done(true), 60); } }; if (R.ready) s.go();
+  });
+}
+function hear(c) { c.on('stream', st => { $('voice').srcObject = st; $('voice').play().catch(() => {}); }); }
+function endCall() { try { R?.call?.close(); } catch {} if (R) { R.call = null; R.live = false; } $('voice').srcObject = null; }
+function stopGuide() { if (S?.gs) { try { S.gs.stop(); } catch {} S.gs = null; } }
+function syncGuide() { const s = S, g = s.seg; if (!g || g.all.length < 6) return; const now = s.ctx.currentTime, t = now + g.off; if (s.gs && Math.abs(t - (now - s.g0)) < .09) return; if (s.gs && performance.now() - s.gt < 1500) return; stopGuide(); if (t >= s.guide.duration || t < 0) return; const n = s.ctx.createBufferSource(); n.buffer = s.guide; n.connect(s.gg); n.start(0, t); s.gs = n; s.g0 = now - t; s.gt = performance.now(); }
+async function autoMerge(x) {
+  if (S || !R?.theirs || R.merged === x.id + R.theirs.id) return; const th = R.theirs; R.merged = x.id + th.id;
+  let a; try { a = await decode(x.stem); } catch { return; } if (S) return; page('res'); showSaved(x, true); partner = { a, b: th.b, bed: null, id: 'r' + Date.now(), x }; $('mixer').hidden = false; $('bofl').hidden = true; roomSay('两个人的声音都到了，正在合成。'); await $('dsave').onclick(); roomSay('合唱好了。点“配着伴奏视频一起听”，或者保存到手机。');
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && R && !R.on && R.peer) { clearTimeout(R.tm); try { R.peer.destroy(); } catch {} openRoom(); } });
+
 (ls.get('ks.custom', [])).forEach(s => songs.push(s));
 const ytid = u => (u.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/) || u.match(/^([\w-]{11})$/) || [])[1];
 $('use').onclick = () => { const v = ytid($('url').value.trim()); v ? setVid(v) : toast('没认出这个链接，请复制 YouTube 视频的链接'); };
-function tips() { $('tip').textContent = mode === 'yt' ? role === '独唱' ? '请戴耳机，录到的是干净人声。外放也能唱，伴奏会一起录进去，但分数就不准了。' : '合唱请一定戴耳机，否则对方那边会听到两层伴奏。' : mode === 'synth' ? '有准确旋律谱，跟着粉色音条唱。适合先试麦克风和打分。' : ''; }
+function tips() { $('tip').textContent = mode === 'yt' ? role === '独唱' ? '请戴耳机。YouTube 伴奏里没有原唱，音高图显示的是离你最近的准音。想看这首歌真正的标准音高，在下面导入你自己的原唱音频。' : '合唱请一定戴耳机，否则对方那边会听到两层伴奏。' : mode === 'synth' ? '有准确旋律谱，跟着粉色音条唱。适合先试麦克风和打分。' : ''; }
 function roles() { $('part').hidden = mode !== 'yt'; tips(); $('roles').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === role)); $('invite').hidden = mode !== 'yt' || role === '独唱' || IN_CLAUDE; $('ph').textContent = invited ? '邀请你合唱，你唱这部分' : '你唱哪部分？'; }
 $('roles').onclick = e => { if (e.target.dataset.r) { role = e.target.dataset.r; roles(); } };
 $('keyrow').onclick = e => { const d = +e.target.dataset.k; if (d) { key = Math.max(-6, Math.min(6, key + d)); $('key').textContent = key ? (key > 0 ? '+' : '−') + Math.abs(key) : '原调'; } };
-const linkFor = r => { const u = new URL(location.href.split(/[?#]/)[0]); u.search = new URLSearchParams({ v: vidOf(cur), t: cur.t, a: cur.a, r }); return u.href; };
+const linkFor = r => { const u = new URL(location.href.split(/[?#]/)[0]); u.search = new URLSearchParams({ v: vidOf(cur), t: cur.t, a: cur.a, r, room: R.id }); return u.href; };
 async function invite() {
-  const other = role === '男声' ? '女声' : '男声', url = linkFor(other), text = `来和我合唱《${cur.t}》，你唱${other}。戴上耳机点开就能录：`;
+  hostRoom(vidOf(cur)); const other = role === '男声' ? '女声' : '男声', url = linkFor(other), text = `来和我合唱《${cur.t}》，你唱${other}。戴上耳机，用 Safari 打开：`;
   if (navigator.share) { try { return await navigator.share({ title: '合唱 ' + cur.t, text, url }); } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(text + ' ' + url); toast('邀请链接已复制，发给对方就行'); } catch { sheet(`<h2>邀请链接</h2><input type="text" readonly value="${esc(url)}"><button class="btn" data-close>好</button>`); }
 }
@@ -556,7 +701,7 @@ function onYT(st) {
   if (watching) return watching(st);
   if (!S || S.mode !== 'yt' || !S.on) { if (st === 1 && !S) { yt.pauseVideo(); yt.seekTo(0, true); say('先点下面的“开始唱”，才会录音。'); } return; }
   if (st === 1) { if (S.ctx.state !== 'running') S.ctx.resume().catch(() => {}); S.play = true; watchCtx(); S.seg = null; hint(''); $('pause').textContent = '暂停'; }
-  else { if (st === 0 && S.on && S.play) { S.play = false; return finish(); } S.play = false; if (st === 2) $('pause').textContent = '继续'; }
+  else { stopGuide(); if (st === 0 && S.on && S.play) { S.play = false; return finish(); } S.play = false; if (st === 2) $('pause').textContent = '继续'; }
 }
 
 // 视频在放但录音引擎没醒：停下来说清楚，不能让人白唱
@@ -591,10 +736,39 @@ async function synth(w, k) {
   return { buf, voc, ref, loose: false, lrc: [] };
 }
 
+// ---------- 演唱效果 ----------
+// rev:[秒,量]  echo:[秒,反馈,量]  shift:变声半音  tune:电音修音
+const FX = { 原声: {}, 录音棚: { rev: [.9, .22] }, KTV: { rev: [1.4, .45], echo: [.24, .25, .2] }, 演唱会: { rev: [3.2, .75], echo: [.36, .2, .12] }, 空灵: { rev: [4.5, 1.1], hi: 4, cut: 260 }, 山谷回声: { rev: [2, .25], echo: [.44, .5, .5] }, 双声: { dbl: .55, rev: [1.2, .3] }, 磁性: { low: 6, rev: [.8, .2] }, 清亮: { hi: 6, cut: 160, rev: [1.1, .3] }, 电音: { tune: 1, dbl: .3, echo: [.25, .3, .22], rev: [1, .25] }, 老电话: { tel: 1 }, 机器人: { ring: 48, rev: [.6, .2] }, 萝莉: { shift: 5, hi: 2, rev: [1.2, .3] }, 大叔: { shift: -4, low: 3, rev: [1.2, .3] } };
+let fxName = ls.get('ks.fx', 'KTV'), tune = ls.get('ks.tune', 0), gate = ls.get('ks.gate', 1); if (!FX[fxName]) fxName = 'KTV';
+const irs = {}; function impulse(sec, sr) { const k = sec + '|' + sr; if (irs[k]) return irs[k]; const n = Math.ceil(sr * sec), ir = new AudioBuffer({ numberOfChannels: 2, length: n, sampleRate: sr }); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let y = 0; for (let i = Math.floor(sr * .014); i < n; i++) { const a = .25 + .5 * i / n; y = y * a + (Math.random() * 2 - 1) * (1 - a); d[i] = y * Math.exp(-6 * i / n); } } return irs[k] = ir; }
+function fxChain(c, fx, amt) {
+  const inp = c.createGain(), out = c.createGain(); let d = inp; const to = n => { d.connect(n); d = n; }, bq = (t, f, g) => { const b = c.createBiquadFilter(); b.type = t; b.frequency.value = f; if (g) b.gain.value = g; to(b); };
+  if (fx.cut) bq('highpass', fx.cut); if (fx.low) bq('lowshelf', 190, fx.low * Math.min(1.3, amt)); if (fx.hi) bq('highshelf', 5200, fx.hi * Math.min(1.3, amt));
+  if (fx.tel) { bq('highpass', 480); bq('lowpass', 2800); const w = c.createWaveShaper(), q = new Float32Array(513); for (let i = 0; i < 513; i++) q[i] = Math.tanh((i / 256 - 1) * 3) * .8; w.curve = q; to(w); }
+  if (fx.ring) { const o = c.createOscillator(), g = c.createGain(); g.gain.value = 0; o.frequency.value = fx.ring; o.connect(g.gain); o.start(); to(g); const k = c.createGain(); k.gain.value = 1.5; to(k); }
+  d.connect(out);
+  if (fx.dbl) [[.017, -.8, .31], [.028, .8, .23]].forEach(([t, p, f]) => { const l = c.createDelay(.1), o = c.createOscillator(), m = c.createGain(), g = c.createGain(), pn = c.createStereoPanner(); l.delayTime.value = t; o.frequency.value = f; m.gain.value = .0035; o.connect(m).connect(l.delayTime); o.start(); g.gain.value = fx.dbl * amt; pn.pan.value = p; d.connect(l).connect(g).connect(pn).connect(out); });
+  if (fx.echo) { const l = c.createDelay(1), f = c.createGain(), g = c.createGain(), lp = c.createBiquadFilter(); lp.frequency.value = 3200; l.delayTime.value = fx.echo[0]; f.gain.value = fx.echo[1]; g.gain.value = Math.min(.9, fx.echo[2] * amt); d.connect(l); l.connect(lp).connect(f).connect(l); l.connect(g).connect(out); }
+  if (fx.rev) { const v = c.createConvolver(), g = c.createGain(); v.buffer = impulse(fx.rev[0], c.sampleRate); g.gain.value = fx.rev[1] * amt; d.connect(v).connect(g).connect(out); }
+  return [inp, out];
+}
+function drawFx() { const h = Object.keys(FX).map(n => `<button data-x="${n}" aria-pressed="${n === fxName}">${n}</button>`).join(''); for (const id of ['fxl', 'fxr']) { const x = $(id).scrollLeft; $(id).innerHTML = h; $(id).scrollLeft = x; } $('tune').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === tune)); $('gate').textContent = '降噪：' + (gate ? '开' : '关'); $('gate').setAttribute('aria-pressed', !!gate); }
+const pickFx = e => { const n = e.target.dataset.x; if (!n) return; fxName = n; ls.set('ks.fx', n); drawFx(); monitor(); if (!$('res').hidden && T?.voice) mixNow(T); };
+$('fxl').onclick = $('fxr').onclick = pickFx;
+$('tune').onclick = e => { if (e.target.dataset.n) { tune = +e.target.dataset.n; ls.set('ks.tune', tune); drawFx(); T?.voice && mixNow(T); } };
+$('gate').onclick = () => { gate = gate ? 0 : 1; ls.set('ks.gate', gate); drawFx(); T?.voice && mixNow(T); };
+// 耳返里实时听到效果
+function monitor() { const s = S; if (!s?.mon) return; try { s.mon.disconnect(); s.fxo && s.fxo.disconnect(); } catch {} const [i, o] = fxChain(s.ctx, FX[fxName], 1); s.mon.connect(i); o.connect(s.ctx.destination); s.fxo = o; }
+// 修音 / 变声 / 降噪，结果缓存，换混响时不用重算
+async function dress(t) { const fx = FX[fxName], tn = Math.max(tune, fx.tune || 0), sh = fx.shift || 0, k = [tn, sh, gate].join(); if (t.vk === k) return t.vx; let x = t.voice; if (tn || sh || gate) x = await work('voice', { x, sr: t.sr, p: t.p, ref: t.P?.ref || null, lag: Math.round(t.lat / HOP_T), tune: tn, shift: sh, gate }); t.vk = k; return t.vx = x; }
+
 // ---------- 演唱 ----------
 let S = null, trace = [], ref = null, raf = 0;
 const hint = m => $('hint').textContent = m;
-function resetTrace(r) { trace = []; ref = r; draw(0); }
+let notes = [];
+// 把连续的标准音高切成一个个音符块
+function toNotes(a) { const o = []; if (!a) return o; for (let i = 0; i < a.length;) { if (!a[i]) { i++; continue; } let j = i, sum = 0; while (j < a.length && a[j] && (j === i || Math.abs(a[j] - sum / (j - i)) < .75)) sum += a[j++]; if (j - i >= 3) o.push({ a: i * HOP_T, b: j * HOP_T, m: sum / (j - i) }); i = Math.max(j, i + 1); } return o; }
+function resetTrace(r) { trace = []; if (r !== ref || !r) notes = toNotes(r); ref = r; $('ct').textContent = $('cm').textContent = $('cd').textContent = '–'; $('cl').textContent = r ? '标准音' : '最近的准音'; draw(0); }
 const WL = `registerProcessor('cap',class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(2048);this.n=0}process(i){const x=i[0][0];if(!this.n)this.f=currentFrame;if(x)this.b.set(x,this.n);else this.b.fill(0,this.n,this.n+128);this.n+=128;if(this.n>=2048){this.port.postMessage({f:this.f,d:this.b},[this.b.buffer]);this.b=new Float32Array(2048);this.n=0}return true}})`;
 async function start() {
   $('go').disabled = true; say(''); const tok = prepTok; let stream, P = null;
@@ -610,26 +784,25 @@ async function start() {
     if (mode === 'yt') { $('go').textContent = '正在载入伴奏…'; const ok = await ytP; if (tok !== prepTok || !S) return; if (!ok) return fail($('msg').textContent || '伴奏视频没载入，检查网络后再点一次。'); }
     else { P = await prep(m => $('go').textContent = m); if (tok !== prepTok || !S) return; }
     const mic = ctx.createMediaStreamSource(stream), an = ctx.createAnalyser(), mon = ctx.createGain(), sink = ctx.createGain(); an.fftSize = 4096; sink.gain.value = 0; mon.gain.value = $('mon').value / 100;
-    mic.connect(an); mic.connect(mon).connect(ctx.destination); sink.connect(ctx.destination);
+    mic.connect(an); mic.connect(mon); sink.connect(ctx.destination);
     const got = (f, d) => { if (S && S.on && (S.mode !== 'yt' || S.play)) take(f, d); };
     let node; try { const u = URL.createObjectURL(new Blob([WL], { type: 'text/javascript' })); await ctx.audioWorklet.addModule(u); node = new AudioWorkletNode(ctx, 'cap'); node.port.onmessage = e => got(e.data.f, e.data.d); }
     catch { node = ctx.createScriptProcessor(4096, 1, 1); node.onaudioprocess = e => got(Math.round(ctx.currentTime * ctx.sampleRate) - 4096, e.inputBuffer.getChannelData(0).slice()); }
     if (tok !== prepTok || !S) return; mic.connect(node); node.connect(sink); await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 800))]);
-    Object.assign(S, { an, mon, node, P });
+    Object.assign(S, { an, mon, node, P }); monitor();
   } catch (e) { return fail('伴奏没准备好：' + (e.message === 'worker' ? '浏览器太旧' : '文件可能损坏') + '。换一个文件再试。'); }
-  $('ready').hidden = true; $('live').hidden = false; $('sc').textContent = '–'; $('pause').textContent = '暂停'; $('gv').hidden = !P?.voc; $('sc').hidden = !P?.ref; $('gv').firstElementChild.textContent = mode === 'synth' ? '旋律带唱' : '原唱带唱';
+  $('ready').hidden = true; $('live').hidden = false; drawFx(); $('bv').hidden = mode === 'yt' && matchMedia('(pointer:coarse)').matches; $('sc').textContent = '–'; $('pause').textContent = '暂停'; $('gv').hidden = !P?.voc; $('sc').hidden = !P?.ref; $('gv').firstElementChild.textContent = mode === 'synth' ? '旋律带唱' : '原唱带唱';
   if (P?.voc && mode === 'synth' && !+$('guide').value) $('guide').value = 40;
   resetTrace(P?.ref || null);
   const lab = stream.getAudioTracks()[0]?.label || ''; S.bt = /airpods|bluetooth|蓝牙|buds/i.test(lab);
   hint(S.bt ? '正在用蓝牙麦克风，音质会差一些。有线耳机更好。' : P?.mono ? '这个音频是单声道，去不掉人声。换立体声的会更好。' : '');
+  if (mode === 'yt' && guide && guide.v === vidOf(cur)) { S.guide = guide.buf; S.gg = ctx.createGain(); S.gg.gain.value = .9 * (.12 / (rmsOf(chan(guide.buf, 0)) || .1)); S.gn = S.gg.gain.value; S.gg.connect(ctx.destination); $('gv').hidden = false; $('gv').firstElementChild.textContent = '对方声音'; $('guide').value = 100; }
   S.on = true; S.t0 = performance.now(); S.live = []; quiet = S.t0;
   ctx.onstatechange = () => { if (!S || S.ctx !== ctx || !S.on || ctx.state === 'running') return; if (S.mode === 'yt') { if (S.play) watchCtx(); } else { $('pause').textContent = '继续'; if (!S.paused) hint('声音被系统打断了，点“继续”'); } };
   const trk = stream.getAudioTracks()[0]; if (trk) { trk.onended = () => { if (S?.stream === stream && S.on) { toast('麦克风断开了（耳机拔掉了？），前面唱的已保存'); finish(); } }; trk.onmute = () => S?.stream === stream && S.on && hint('麦克风被系统静音了'); trk.onunmute = () => S?.stream === stream && hint(''); }
-  if (mode === 'yt') { yt.seekTo(0, true); yt.playVideo(); setTimeout(() => { if (S && S.on && !S.play && S.tok === tok) hint('点一下视频上的播放键，开始放伴奏'); }, 1500); }
+  if (mode === 'yt') { if (R?.on && !S.guide) { S.on = false; await liveGate(); if (!S || S.tok !== tok) return; S.on = true; } yt.seekTo(0, true); yt.playVideo(); setTimeout(() => { if (S && S.on && !S.play && S.tok === tok) hint('点一下视频上的播放键，开始放伴奏'); }, 1500); }
   else {
-    const g = ctx.createGain(), gg = ctx.createGain(), src = ctx.createBufferSource(); src.buffer = P.buf; src.connect(g).connect(ctx.destination); g.gain.value = .85; gg.gain.value = $('guide').value / 100; S.gg = gg;
-    S.at = ctx.currentTime + .25; src.start(S.at); if (P.voc) { const v = ctx.createBufferSource(); v.buffer = P.voc; v.connect(gg).connect(ctx.destination); v.start(S.at); S.v = v; }
-    S.src = src; src.onended = () => S && S.src === src && S.on && finish();
+    S.bg = ctx.createGain(); S.gg = ctx.createGain(); S.bg.connect(ctx.destination); S.gg.connect(ctx.destination); S.bg.gain.value = $('bed').value / 100; S.gg.gain.value = $('guide').value / 100; playBed(0);
     if (ctx.state !== 'running') { $('pause').textContent = '继续'; hint('点“继续”开始放伴奏'); }
   }
   try { S.lock = await navigator.wakeLock?.request('screen'); } catch {}
@@ -638,7 +811,7 @@ async function start() {
 // 每段录音对应到歌曲时间；YouTube 用播放器时间持续校准，广告、缓冲、暂停都会另起一段
 function take(f, d) {
   const i16 = new Int16Array(d.length); for (let i = 0; i < d.length; i++) i16[i] = Math.max(-1, Math.min(1, d[i])) * 32767;
-  if (S.mode !== 'yt') { S.chunks.push([f, i16, null]); return; }
+  if (S.mode !== 'yt') { S.chunks.push([f, i16, S.seg]); return; }
   let vt; try { vt = yt.getCurrentTime(); } catch { return; }
   const now = S.ctx.currentTime, off = vt - now;
   if (!S.seg || Math.abs(off - S.seg.off) > .7) { S.seg = { off, all: [] }; S.segs.push(S.seg); }
@@ -650,42 +823,79 @@ const NOTE = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 let lastA = 0, buf4 = new Float32Array(4096), quiet = 0;
 function loop() {
   if (!S || !S.on) return; raf = requestAnimationFrame(loop);
-  const t = elapsed(), dur = S.mode === 'yt' ? (yt?.getDuration?.() || 0) : S.P.dur; $('clk').textContent = mmss(t) + ' / ' + mmss(dur);
+  const t = elapsed(), dur = S.mode === 'yt' ? (yt?.getDuration?.() || 0) : S.P.dur; $('clk').textContent = mmss(t) + ' / ' + mmss(dur); if (!S.drag && dur) $('seek').value = t / dur * 1000;
   const now = performance.now();
   if (now - lastA > 45 && (S.mode !== 'yt' || S.play) && S.ctx.state === 'running') {
     lastA = now; S.an.getFloatTimeDomainData(buf4); const y = resampleTo(buf4, S.sr, 11025), o = pitchAt(y, Math.max(0, y.length - 940), Math.min(940, y.length), 11025, 75, 1000);
     $('lv').firstChild.style.width = Math.min(100, Math.sqrt(o[2]) * 180) + '%';
     let m = o[1] > .82 && o[2] > .006 ? o[0] : 0; const lat = S.lat ?? .1, tm = t - lat;
+    let tgt = 0, df = 0;
     if (m) { quiet = now; const i = Math.round((tm + .04) / HOP_T), r = ref && (ref[i] || ref[i - 1] || ref[i + 1]);
-      if (r) { const d = fold(m - r); m = r + d; const c = Math.abs(d) <= .5 ? 1 : Math.abs(d) >= 2 ? 0 : 1 - (Math.abs(d) - .5) / 1.5; S.live.push(c); if (!S.bt || now - S.t0 > 6000) hint(c > .8 ? '准' : d > 0 ? '偏高' : '偏低'); }
-      else if (!ref) hint(NOTE[Math.round(m) % 12] + (Math.round(m) / 12 - 1 | 0));
+      if (r) { const d = fold(m - r); m = r + d; tgt = r; df = d; const c = Math.abs(d) <= .5 ? 1 : Math.abs(d) >= 2 ? 0 : 1 - (Math.abs(d) - .5) / 1.5; S.live.push(c); if (!S.bt || now - S.t0 > 6000) hint(c > .8 ? '准' : d > 0 ? '偏高' : '偏低'); }
+      else if (!ref) { tgt = Math.round(m); df = m - tgt; hint(''); }
       if (S.live.length > 8) $('sc').textContent = Math.round(100 * S.live.reduce((a, b) => a + b, 0) / S.live.length); }
     else if (now - quiet > 12000 && o[2] < .002) hint('没听到你的声音，检查耳机麦克风');
-    trace.push([tm, m]); if (trace.length > 400) trace.shift();
+    const rn = ref && ref[Math.max(0, Math.round((tm + .1) / HOP_T))]; if (ref) $('ct').textContent = rn ? nn(rn) : '–'; else if (m) $('ct').textContent = nn(tgt);
+    $('cm').textContent = m ? nn(m) : '–'; const cents = Math.round(df * 100); $('cd').textContent = !m || !tgt ? '–' : Math.abs(df) <= (ref ? .5 : .2) ? '准' : Math.abs(df) >= 1 ? (df > 0 ? '高 ' : '低 ') + Math.abs(df).toFixed(1) + ' 音' : (df > 0 ? '高 ' : '低 ') + Math.abs(cents) + ' 分'; $('cd').style.color = !m || !tgt ? '' : Math.abs(df) <= (ref ? .5 : .2) ? '#9df2cf' : '#ff8d7e';
+    trace.push([tm, m, tgt]); if (trace.length > 500) trace.shift();
   }
+  if (S.guide && S.play) syncGuide(); if (R?.on && R.live && R.host && S.play && now - (R.vt || 0) > 2000) { R.vt = now; tell({ k: 'vt', v: elapsed() }); }
   const l = S.P?.lrc; if (l?.length) { let i = l.findIndex(x => x[0] > t + .2); i = (i < 0 ? l.length : i) - 1; if (i !== S.li) { S.li = i; $('lyr').innerHTML = `${esc(l[i - 1]?.[1] || '')}<b>${esc(l[i]?.[1] || '…')}</b>${esc(l[i + 1]?.[1] || '')}`; } }
   draw(t);
 }
 let mid = 60;
 function draw(t) {
-  const c = $('cv'), w = c.clientWidth, h = c.clientHeight; if (!w) return; const dpr = Math.min(2, devicePixelRatio || 1); if (c.width !== w * dpr) { c.width = w * dpr; c.height = h * dpr; }
+  const c = $('cv'), w = c.clientWidth, h = c.clientHeight; if (!w) return; const dpr = Math.min(2, devicePixelRatio || 1); if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
   const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-  const span = 6, x0 = w * .35, X = s => x0 + (s - t) / span * w; let lo = 99, hi = 0;
-  if (ref) for (let i = Math.max(0, Math.floor((t - 2) / HOP_T)); i < (t + 4) / HOP_T; i++) if (ref[i]) { lo = Math.min(lo, ref[i]); hi = Math.max(hi, ref[i]); }
+  const span = 6, x0 = w * .38; let lo = 99, hi = 0; for (const n of notes) if (n.b > t - 2 && n.a < t + 4) { lo = Math.min(lo, n.m); hi = Math.max(hi, n.m); }
   if (hi < 1) for (const [a, m] of trace) if (m && a > t - 3) { lo = Math.min(lo, m); hi = Math.max(hi, m); }
-  if (hi > 1) mid += ((lo + hi) / 2 - mid) * .06; const half = Math.max(9, (hi - lo) / 2 + 3), Y = m => h / 2 - (m - mid) / half * h / 2;
-  g.fillStyle = '#ffffff0d'; for (let m = Math.ceil(mid - half); m <= mid + half; m++) if ([0, 4, 7].includes((m % 12 + 12) % 12)) g.fillRect(0, Y(m) - .5, w, 1);
-  if (ref) { const u = HOP_T / span * w + .6; g.lineWidth = 10; g.lineCap = 'butt'; g.lineJoin = 'round'; g.strokeStyle = '#ff8d7e'; const i0 = Math.max(0, Math.floor((t - 2.4) / HOP_T)), i1 = (t + 4) / HOP_T; for (const past of [1, 0]) { g.globalAlpha = past ? .4 : .9; g.save(); g.beginPath(); past ? g.rect(0, 0, x0, h) : g.rect(x0, 0, w - x0, h); g.clip(); g.beginPath(); let on = 0; for (let i = i0; i < i1; i++) { if (!ref[i]) { on = 0; continue; } const x = X(i * HOP_T), y = Y(ref[i]); on && Math.abs(ref[i] - ref[i - 1]) < 1.5 ? g.lineTo(x + u, y) : (g.moveTo(x, y), g.lineTo(x + u, y)); on = 1; } g.stroke(); g.restore(); } g.globalAlpha = 1; }
-  g.strokeStyle = '#9df2cf'; g.lineWidth = 4; g.lineJoin = g.lineCap = 'round'; g.beginPath(); let p = 0, py = 0; for (const [a, m] of trace) { if (!m || a < t - 3) { p = 0; continue; } if (p && Math.abs(m - py) < 4) g.lineTo(X(a), Y(m)); else { g.moveTo(X(a), Y(m)); g.lineTo(X(a) + .1, Y(m)); } p = 1; py = m; } g.stroke();
-  g.fillStyle = '#fff1ec'; g.fillRect(x0, 0, 1.5, h);
+  if (hi > 1) mid += ((lo + hi) / 2 - mid) * (Math.abs((lo + hi) / 2 - mid) > 8 ? 1 : .07);
+  lane(g, w, h, notes, trace, x => x0 + (x - t) / span * w, mid, Math.max(7, (hi - lo) / 2 + 2.5), t, t - 2.6, t + 4);
+  g.fillStyle = '#fff1ec'; g.fillRect(x0 - .75, 0, 1.5, h);
+  const l = trace[trace.length - 1]; if (S?.on && l && l[1] && t - l[0] < .4) { // 光球：你现在的位置；箭头告诉你往哪边走
+    const half = Math.max(7, (hi - lo) / 2 + 2.5), Y = m => h / 2 - (m - mid) / half * h / 2, y = Math.max(12, Math.min(h - 12, Y(l[1]))), d = l[2] ? l[1] - l[2] : 0, ok = Math.abs(d) <= (ref ? .5 : .2);
+    g.fillStyle = ok || !l[2] ? '#9df2cf' : '#ff8d7e'; g.beginPath(); g.arc(x0, y, 9, 0, 7); g.fill(); g.strokeStyle = '#fff1ec'; g.lineWidth = 2; g.stroke();
+    if (l[2] && !ok) { const s = d > 0 ? 1 : -1, yy = y + s * 20; g.fillStyle = '#fff1ec'; g.beginPath(); g.moveTo(x0 - 8, yy); g.lineTo(x0 + 8, yy); g.lineTo(x0, yy + s * 11); g.fill(); }
+  }
+}
+// 共用的音高道：标准音块 + 你的线 + 两者之间的差距
+function lane(g, w, h, ns, tr, X, mid, half, now, t0, t1) {
+  const Y = m => h / 2 - (m - mid) / half * h / 2, st = h / 2 / half, bh = Math.max(9, Math.min(18, st)), tol = ref || ns.length ? .5 : .2;
+  g.font = '13px system-ui,sans-serif'; g.textBaseline = 'middle';
+  for (let m = Math.ceil(mid - half); m <= mid + half; m++) { const black = [1, 3, 6, 8, 10].includes((m % 12 + 12) % 12); if (black) { g.fillStyle = '#ffffff08'; g.fillRect(0, Y(m) - st / 2, w, st); } }
+  const box = (x, y, ww, hh) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, ww, hh, Math.min(hh / 2, 7)) : g.rect(x, y, ww, hh); };
+  for (const n of ns) { if (n.b < t0 || n.a > t1) continue; const x = X(n.a), ww = Math.max(4, X(n.b) - x - 1.5), y = Y(n.m) - bh / 2; g.fillStyle = n.b < now ? '#a5525a' : '#ff8d7e'; box(x, y, ww, bh); g.fill(); g.save(); g.clip(); g.fillStyle = '#9df2cf'; let p = null; for (const q of tr) { if (q[0] < n.a - .05) continue; if (q[0] > n.b) break; if (q[1] && Math.abs(fold(q[1] - n.m)) <= .6) { const a = X(q[0]); g.fillRect(p ?? a - 2, y, a - (p ?? a - 2) + 3, bh); p = a; } else p = null; } g.restore(); if (ww > 34) { g.fillStyle = '#3a0510'; g.fillText(nn(n.m), x + 7, y + bh / 2 + .5); } }
+  g.lineWidth = 2.5; for (const [a, m, r] of tr) if (m && r && a >= t0 && a <= t1 && Math.abs(m - r) > tol) { g.strokeStyle = '#fff1ec66'; g.beginPath(); g.moveTo(X(a), Y(r)); g.lineTo(X(a), Y(m)); g.stroke(); }
+  if (!ns.length) for (const [a, m, r] of tr) if (m && r && a >= t0) { g.fillStyle = '#ff8d7e99'; g.fillRect(X(a) - 3, Y(r) - 2.5, 6, 5); }
+  g.strokeStyle = '#9df2cf'; g.lineWidth = 4; g.lineJoin = g.lineCap = 'round'; g.beginPath(); let on = 0, py = 0, pa = 0; for (const [a, m] of tr) { if (!m || a < t0 || a > t1) { on = 0; continue; } if (on && Math.abs(m - py) < 4 && a - pa < .3) g.lineTo(X(a), Y(m)); else { g.moveTo(X(a), Y(m)); g.lineTo(X(a) + .1, Y(m)); } on = 1; py = m; pa = a; } g.stroke();
+}
+// 唱完后回看某一句
+function drawPhrase(ph) {
+  const c = $('cc'), t = T; if (!t?.p || !t.P?.ref) return; c.hidden = $('ccl').hidden = false; const w = c.clientWidth, h = c.clientHeight, dpr = Math.min(2, devicePixelRatio || 1); c.width = w * dpr; c.height = h * dpr; const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const a = ph.t - .3, b = ph.t + ph.d + .3, rf = t.P.ref, L = Math.round(t.lat / HOP_T), ns = toNotes(rf).filter(n => n.b > a && n.a < b), tr = []; let lo = 99, hi = 0; ns.forEach(n => { lo = Math.min(lo, n.m); hi = Math.max(hi, n.m); });
+  for (let i = Math.max(0, Math.floor(a / HOP_T)); i < b / HOP_T; i++) { let m = t.p[i + L] || 0; const r = rf[i] || 0; if (m && r) m = r + fold(m - r); else if (m && hi) m = (lo + hi) / 2 + fold(m - (lo + hi) / 2); tr.push([i * HOP_T, m, r]); }
+  lane(g, w, h, ns, tr, x => 8 + (x - a) / (b - a) * (w - 16), (lo + hi) / 2, Math.max(5, (hi - lo) / 2 + 3), 0, a, b);
 }
 $('go').onclick = () => { if (mode === 'yt' && !ytReady) ytP = loadYT(vidOf(cur)); start(); };
-$('guide').oninput = e => { if (S?.gg) S.gg.gain.value = e.target.value / 100; }; $('mon').oninput = e => { if (S?.mon) S.mon.gain.value = e.target.value / 100; };
+$('guide').oninput = e => { if (S?.gg) S.gg.gain.value = e.target.value / 100 * (S.gn || 1); }; $('mon').oninput = e => { if (S?.mon) S.mon.gain.value = e.target.value / 100; };
+// 记住这首歌哪里有人唱：有原唱的歌直接知道；YouTube 的歌唱过一遍就学会
+function learn(t, p) { if (!t.vid || t.role !== '独唱') return; const l = Math.round(t.lat / HOP_T), o = []; let st = -1, last = -1; for (let i = 0; i < p.length; i++) if (p[i]) { const k = i - l; if (st < 0) st = k; else if (k - last > 5 / HOP_T) { if (last - st > 20) o.push([+(st * HOP_T).toFixed(1), +(last * HOP_T).toFixed(1)]); st = k; } last = k; } if (st >= 0 && last - st > 20) o.push([+(st * HOP_T).toFixed(1), +(last * HOP_T).toFixed(1)]); if (o.length && t.dur > 60) { const m = ls.get('ks.map', {}); m[t.vid] = o; ls.set('ks.map', m); } }
+function nextVoice(t) { if (S.P?.ref) { const a = S.P.ref; for (let i = Math.max(0, Math.floor(t / HOP_T)); i < a.length - 3; i++) if (a[i] && a[i + 1] && a[i + 2]) return i * HOP_T; return null; } const m = ls.get('ks.map', {})[vidOf(cur)]; if (!m) return undefined; for (const [a, b] of m) { if (t >= a - 1 && t <= b) return t; if (a > t) return a; } return null; }
+function jump(to) {
+  const s = S; if (!s || !s.on || s.gate) return; const dur = s.mode === 'yt' ? yt.getDuration?.() || 0 : s.P.dur; to = Math.max(0, Math.min(to, dur - 1)); trace = []; s.li = -9;
+  if (s.mode === 'yt') { s.seg = null; stopGuide(); yt.seekTo(to, true); if (R?.on && R.live) tell({ k: 'jump', v: to }); return; }
+  try { s.src.onended = null; s.src.stop(); s.v && s.v.stop(); } catch {} playBed(to); if (s.ctx.state !== 'running' && !s.paused) s.ctx.resume();
+}
+function playBed(from) { const s = S, c = s.ctx, w = c.currentTime + (from ? .06 : .25); s.at = w - from; s.seg = { off: -s.at }; s.src = c.createBufferSource(); s.src.buffer = s.P.buf; s.src.connect(s.bg); s.src.start(w, from); s.src.onended = () => S === s && s.on && finish(); if (s.P.voc) { s.v = c.createBufferSource(); s.v.buffer = s.P.voc; s.v.connect(s.gg); s.v.start(w, from); } }
+$('skip').onclick = () => { if (!S?.on) return; const t = elapsed(), n = nextVoice(t + .5); if (n === undefined) { jump(t + 10); hint('前进了 10 秒。这首完整唱过一次后，会直接跳到开口的地方'); } else if (n === null) hint('后面没有要唱的了，可以点“唱完了”'); else if (n - t < 4) hint('马上就要唱了'); else { jump(n - 3); hint('3 秒后开口'); } };
+$('back').onclick = () => { if (S?.on) { jump(elapsed() - 10); hint('从这里重唱，会盖掉刚才那段'); } };
+$('seek').onchange = e => { if (S?.on) jump(e.target.value / 1000 * (S.mode === 'yt' ? yt.getDuration?.() || 0 : S.P.dur)); S && (S.drag = 0); }; $('seek').oninput = () => S && (S.drag = 1);
+$('bed').oninput = e => { const v = e.target.value / 100; if (S?.bg) S.bg.gain.value = v; if (S?.mode === 'yt') try { yt.setVolume(Math.min(100, v * 100)); } catch {} };
 function pauseSing(force) { if (!S) return; if (S.mode === 'yt') { if (S.play || force) yt.pauseVideo(); else { S.ctx.resume().catch(() => {}); yt.playVideo(); } } else if (S.ctx.state === 'running') { S.paused = true; S.ctx.suspend(); $('pause').textContent = '继续'; hint('已暂停'); } else if (!force) { S.paused = false; S.ctx.resume(); $('pause').textContent = '暂停'; hint(''); } }
-$('pause').onclick = () => pauseSing(); document.addEventListener('visibilitychange', () => { if (document.hidden && S?.on) pauseSing(true); });
+$('pause').onclick = () => S?.gate ? S.gate() : pauseSing(); document.addEventListener('visibilitychange', () => { if (document.hidden && S?.on) pauseSing(true); });
 $('again').onclick = () => { teardown(); $('live').hidden = true; $('ready').hidden = false; $('go').disabled = false; start(); };
 $('done').onclick = () => finish();
-function teardown() { if (!S) return; const s = S; S = null; s.on = false; clearTimeout(s.wd); cancelAnimationFrame(raf); try { s.src && (s.src.onended = null, s.src.stop()); s.v && s.v.stop(); } catch {} s.stream.getTracks().forEach(t => t.stop()); s.ctx.onstatechange = null; s.ctx.close().catch(() => {}); s.lock?.release?.().catch(() => {}); try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch {} }
+function teardown() { if (!S) return; stopGuide(); const s = S; S = null; s.on = false; clearTimeout(s.wd); s.gate && s.gate(); endCall(); cancelAnimationFrame(raf); try { s.src && (s.src.onended = null, s.src.stop()); s.v && s.v.stop(); } catch {} s.stream.getTracks().forEach(t => t.stop()); s.ctx.onstatechange = null; s.ctx.close().catch(() => {}); s.lock?.release?.().catch(() => {}); try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch {} }
 
 // ---------- 结算 ----------
 let T = null; // 当前这一遍
@@ -696,18 +906,19 @@ async function finish() {
   const end = elapsed(), lat = Math.min(.35, (s.ctx.outputLatency || .02) + (s.ctx.baseLatency || .01) + .03) + (s.bt ? .15 : 0);
   s.on = false; try { s.mode === 'yt' && yt.pauseVideo(); } catch {}
   const dur = s.mode === 'yt' ? Math.max(end, 1) : Math.min(end, s.P.dur), voice = new Float32Array(Math.ceil((dur + .5) * s.sr));
-  for (const [f, d, seg] of s.chunks) { const o = Math.round(s.mode === 'yt' ? f + seg.off * s.sr : f - s.at * s.sr); for (let i = 0; i < d.length; i++) { const q = o + i; if (q >= 0 && q < voice.length) voice[q] = d[i] / 32767; } }
+  for (const [f, d, seg] of s.chunks) { const o = Math.round(f + seg.off * s.sr); for (let i = 0; i < d.length; i++) { const q = o + i; if (q >= 0 && q < voice.length) voice[q] = d[i] / 32767; } }
+  const seen = new Uint8Array(Math.ceil(dur / HOP_T) + 2); for (const [f, d, seg] of s.chunks) { const a = f / s.sr + seg.off, b = a + d.length / s.sr; for (let i = Math.max(0, Math.floor(a / HOP_T)); i <= b / HOP_T && i < seen.length; i++) seen[i] = 1; }
   teardown(); T = OUT = null; partner = null;
   if (dur < 5) { resPage(song, rl); $('rs').textContent = '–'; $('rg').textContent = '唱得太短'; $('rw').textContent = '至少唱 5 秒才能打分。'; $('mixd').hidden = true; $('retry').hidden = false; return; }
-  const t = { voice, sr: s.sr, lat, P: s.P, dur, song, role: rl, vid, id: 'r' + Date.now(), mode: s.mode };
+  const t = { voice, sr: s.sr, lat, P: s.P, dur, song, role: rl, vid, id: 'r' + Date.now(), mode: s.mode, seen };
   // 原始人声先存下来，后面任何一步失败或关掉页面都不会丢
   const raw = store.put('recs', { id: t.id, t: song.t, a: song.a, songId: song.id, role: rl, vid, at: +t.id.slice(1), score: null, pending: 1, pcm: toI16(voice).buffer, sr: s.sr, lat, dur, mode: s.mode, key: k }).then(() => navigator.storage?.persist?.()).catch(() => {});
   await process(t, raw);
 }
-function resPage(song, rl) { page('res'); $('rt').textContent = song.t; $('ra').textContent = song.a + (rl && rl !== '独唱' ? '，' + rl : ''); $('rs').textContent = '…'; $('rg').textContent = '正在打分'; $('rw').textContent = ''; $('mets').innerHTML = ''; $('pw').hidden = $('au').hidden = $('dz').hidden = $('withv').hidden = $('mixer').hidden = true; stopLive(); $('au').pause(); $('save').disabled = true; $('ms').textContent = ''; $('dof').value = $('bof').value = 0; $('dol').textContent = $('bol').textContent = ''; $('dvol').value = 100; }
+function resPage(song, rl) { page('res'); $('rt').textContent = song.t; $('ra').textContent = song.a + (rl && rl !== '独唱' ? '，' + rl : ''); $('rs').textContent = '…'; $('rg').textContent = '正在打分'; $('rw').textContent = ''; $('mets').innerHTML = ''; $('pw').hidden = $('au').hidden = $('dz').hidden = $('withv').hidden = $('mixer').hidden = $('fxz').hidden = true; stopLive(); $('au').pause(); $('save').disabled = true; $('ms').textContent = ''; $('dof').value = $('bof').value = 0; $('dol').textContent = $('bol').textContent = ''; $('dvol').value = 100; }
 async function process(t, raw) {
-  T = t; resPage(t.song, t.role); $('mixd').hidden = $('retry').hidden = false; $('mil').hidden = t.mode === 'yt'; $('mo').value = 0; $('mol').textContent = '';
-  try { const tk = await work('track', { x: t.voice, sr: t.sr, c: .85, f: .005 }); t.r = scoreTake(tk.p, t.P?.ref || null, Math.floor(t.dur / HOP_T), t.P?.loose, t.role !== '独唱', t.lat); if (t.r.hasRef && t.r.pitch > .5) t.lat = t.r.lag * HOP_T; if (T === t) showScore(t.r); }
+  T = t; resPage(t.song, t.role); $('mixd').hidden = $('retry').hidden = $('fxz').hidden = false; drawFx(); $('mil').hidden = t.mode === 'yt'; $('mo').value = 0; $('mol').textContent = '';
+  try { const tk = await work('track', { x: t.voice, sr: t.sr, c: .85, f: .005 }); t.p = tk.p; learn(t, tk.p); const rf = t.P?.ref || null, sung = t.seen ? t.seen.reduce((a, b) => a + b, 0) : 0; t.r = scoreTake(tk.p, rf && t.seen ? rf.map((v, i) => t.seen[i] ? v : 0) : rf, Math.floor(t.dur / HOP_T), t.P?.loose, t.role !== '独唱', t.lat); if (t.r.hasRef && t.r.pitch > .5) t.lat = t.r.lag * HOP_T; if (T === t) showScore(t.r); }
   catch { t.r = { silent: true, total: 0 }; if (T === t) { $('rs').textContent = '–'; $('rg').textContent = '这遍没能打分'; $('rw').textContent = '录音不受影响，正在生成。'; } }
   await raw; return mixNow(t);
 }
@@ -723,19 +934,18 @@ function showScore(r) {
   $('rs').textContent = r.silent ? '–' : r.total; $('rg').textContent = r.silent ? '没录到歌声' : GR.find(g => r.total >= g[0])[1];
   $('rw').textContent = r.silent ? '检查耳机麦克风是否插好、有没有被捂住。' : r.hasRef ? (Math.abs(r.bias) < 12 ? '整体音高很正' : `整体偏${r.bias > 0 ? '高' : '低'} ${Math.abs(r.bias)} 音分`) + `，音域 ${nn(r.low)}–${nn(r.high)}` : `没有原唱可对比，按你自己的音准和稳定度算。音域 ${nn(r.low)}–${nn(r.high)}`;
   $('mets').innerHTML = r.silent ? '' : [['音准', r.pitch], [r.hasRef ? '跟唱' : '投入', r.rhythm], ['稳定', r.stable]].map(([n, v]) => `<div class="met"><span>${n}</span><div><i style="width:${Math.round(v * 100)}%"></i></div><b>${Math.round(v * 100)}</b></div>`).join('');
-  $('pw').hidden = r.phrases.length < 2; const min = Math.min(...r.phrases.map(p => p.s));
+  $('cc').hidden = $('ccl').hidden = true; $('pw').hidden = r.phrases.length < 1; const min = Math.min(...r.phrases.map(p => p.s));
   $('phr').innerHTML = r.phrases.map(p => `<button data-t="${p.t}" aria-label="${mmss(p.t)}，${Math.round(p.s * 100)} 分"><i class="${p.s === min || p.s < .5 ? 'lo' : ''}" style="height:${Math.max(4, p.s * 100)}%"></i></button>`).join('');
 }
-$('phr').onclick = e => { const b = e.target.closest('button'); if (b && !$('au').hidden) { $('au').currentTime = Math.max(0, +b.dataset.t - .5); $('au').play().catch(() => {}); } };
+$('phr').onclick = e => { const b = e.target.closest('button'); if (b && T?.r) { const q = T.r.phrases.find(p => p.t === +b.dataset.t); q && drawPhrase(q); } if (b && !$('au').hidden) { $('au').currentTime = Math.max(0, +b.dataset.t - .5); $('au').play().catch(() => {}); } };
 const rmsOf = x => { let s = 0, n = 0, mx = 0; for (let i = 0; i < x.length; i += 13) mx = Math.max(mx, Math.abs(x[i])); for (let i = 0; i < x.length; i += 13) if (Math.abs(x[i]) > mx * .03) { s += x[i] * x[i]; n++; } return n ? Math.sqrt(s / n) : 0; };
 // tracks: [{buf, off(秒), gain, pan, wet}]，bed: 伴奏 AudioBuffer
 async function render(tracks, bed, bedGain, dur, chs = 2, bedOff = 0) {
   const c = new OfflineAudioContext(chs, Math.ceil(dur * SR), SR), lim = c.createDynamicsCompressor(); lim.threshold.value = -3; lim.ratio.value = 18; lim.attack.value = .002; lim.release.value = .12; lim.knee.value = 1; const mg = c.createGain(); mg.gain.value = .9; lim.connect(mg).connect(c.destination);
   if (bed) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = bed; g.gain.value = bedGain; s.connect(g).connect(lim); bedOff >= 0 ? s.start(bedOff) : s.start(0, -bedOff); }
-  let rv = null; if (tracks.some(t => t.wet)) { rv = c.createConvolver(); const n = SR * 1.6 | 0, ir = new AudioBuffer({ numberOfChannels: 2, length: n, sampleRate: SR }); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let y = 0; for (let i = 600; i < n; i++) { const a = .25 + .5 * i / n; y = y * a + (Math.random() * 2 - 1) * (1 - a); d[i] = y * Math.exp(-5.5 * i / n); } } rv.buffer = ir; rv.connect(lim); }
   for (const t of tracks) {
     const s = c.createBufferSource(), hp = c.createBiquadFilter(), pr = c.createBiquadFilter(), co = c.createDynamicsCompressor(), g = c.createGain(), pre = c.createGain(); s.buffer = t.buf; pre.gain.value = t.norm; hp.type = 'highpass'; hp.frequency.value = 95; pr.type = 'peaking'; pr.frequency.value = 3200; pr.Q.value = .8; pr.gain.value = 2.5; co.threshold.value = -20; co.ratio.value = 3; co.attack.value = .008; co.release.value = .16; g.gain.value = t.gain;
-    s.connect(pre).connect(hp).connect(pr).connect(co).connect(g); let o = g; if (t.pan && chs > 1) { o = c.createStereoPanner(); o.pan.value = t.pan; g.connect(o); } o.connect(lim); if (t.wet) { const w = c.createGain(); w.gain.value = t.wet; g.connect(w).connect(rv); }
+    s.connect(pre).connect(hp).connect(pr).connect(co).connect(g); let o = g; if (t.pan && chs > 1) { o = c.createStereoPanner(); o.pan.value = t.pan; g.connect(o); } if (t.fx) { const [a, b] = fxChain(c, t.fx, t.amt ?? 1); o.connect(a); o = b; } o.connect(lim);
     t.off >= 0 ? s.start(t.off) : s.start(0, -t.off);
   }
   return c.startRendering();
@@ -753,19 +963,24 @@ const listen = blob => { auURL && URL.revokeObjectURL(auURL); auURL = URL.create
 function setOut(blob, ext, song, keep) { OUT = { blob, ext, song }; if (!keep) listen(blob); $('save').disabled = false; }
 // 每一遍排队混音，后唱的不会顶掉先唱的
 function mixNow(t) {
-  const o = { mo: +$('mo').value, mi: +$('mi').value, mv: +$('mv').value, mr: +$('mr').value }, me = () => T === t; if (me()) { $('save').disabled = true; $('ms').textContent = '正在混音…'; }
+  const o = { mo: +$('mo').value, mi: +$('mi').value, mv: +$('mv').value, mr: +$('mr').value }, me = () => T === t, ver = t.ver = (t.ver || 0) + 1, cur1 = () => t.ver === ver, fx = fxName; if (me()) { $('save').disabled = true; $('ms').textContent = '正在加效果…'; }
+  const bad = () => { if (me() && cur1()) { $('ms').textContent = '混音没成功，可能是手机内存不够。人声已保存在“录音”里，关掉其他页面后可以重新生成。'; $('mixd').open = true; } };
+  const R1 = (async () => {
+    const x = await dress(t), vr = rmsOf(x) || .1, off = -t.lat + o.mo / 1000, norm = Math.min(14, .14 / vr), vb = mkbuf([x], t.sr);
+    const bedG = t.P ? .1 / Math.max(.02, rmsOf(chan(t.P.buf, 0))) * o.mi / 100 : 0;
+    const mix = await render([{ buf: vb, off, norm, gain: 1.1 * o.mv / 100, fx: FX[fx], amt: o.mr / 100 }], t.P?.buf, Math.min(1.4, bedG), t.dur);
+    if (me() && cur1()) { const at = $('au').currentTime || 0, was = !$('au').paused && !$('au').hidden; listen(u32(mix)); if (at) $('au').currentTime = at; if (was) $('au').play().catch(() => {}); $('ms').textContent = '可以先听，正在生成 MP3…'; }
+    return { mix, vb, off, norm };
+  })(); R1.catch(() => {});
   return Q = Q.then(async () => {
     try {
-      const vb = mkbuf([t.voice], t.sr), vr = rmsOf(t.voice) || .1, off = -t.lat + o.mo / 1000, norm = Math.min(14, .14 / vr);
-      const bedG = t.P ? .1 / Math.max(.02, rmsOf(chan(t.P.buf, 0))) * o.mi / 100 : 0;
-      const mix = await render([{ buf: vb, off, norm, gain: 1.15 * o.mv / 100, wet: o.mr / 100 * 1.1 }], t.P?.buf, Math.min(1.4, bedG), t.dur);
-      if (me()) { listen(u32(mix)); $('ms').textContent = '可以先听，正在生成 MP3…'; }
-      const stemP = t.vid ? render([{ buf: vb, off, norm, gain: 1, wet: 0 }], null, 0, t.dur, 1).then(d => encode(d, 112)) : null;
-      const [e, stem] = await Promise.all([encode(mix, 192, p => { if (me()) $('ms').textContent = '可以先听，正在生成 MP3 ' + Math.round(p * 100) + '%'; }), stemP]);
-      const rec = { id: t.id, t: t.song.t, a: t.song.a, songId: t.song.id, role: t.role, score: t.r.silent ? null : t.r.total, at: +t.id.slice(1), mix: await e.blob.arrayBuffer(), type: e.blob.type, ext: e.ext, vid: t.vid, mode: t.mode, stem: stem && await stem.blob.arrayBuffer(), sext: stem?.ext };
-      const ok = await store.put('recs', rec); t.rec = rec; if (!me()) return;
-      setOut(e.blob, e.ext, t.song, true); $('ms').textContent = (ok ? '已存进 app 的“录音”。' : '') + (t.vid ? '戴耳机唱的话，录音里只有你的声音。' : ''); $('withv').hidden = !t.vid; duetZone(rec);
-    } catch (x) { if (me()) { $('ms').textContent = '混音没成功，可能是手机内存不够。人声已保存在“录音”里，关掉其他页面后可以重新生成。'; $('mixd').open = true; } }
+      if (!cur1()) return; const { mix, vb, off, norm } = await R1; if (!cur1()) return;
+      const stemP = t.vid ? render([{ buf: vb, off, norm, gain: 1 }], null, 0, t.dur, 1).then(d => encode(d, 112)) : null;
+      const [e, stem] = await Promise.all([encode(mix, 192, p => { if (me() && cur1()) $('ms').textContent = '可以先听，正在生成 MP3 ' + Math.round(p * 100) + '%'; }), stemP]);
+      const rec = { id: t.id, t: t.song.t, a: t.song.a, songId: t.song.id, role: t.role, fx, score: t.r.silent ? null : t.r.total, at: +t.id.slice(1), mix: await e.blob.arrayBuffer(), type: e.blob.type, ext: e.ext, vid: t.vid, mode: t.mode, stem: stem && await stem.blob.arrayBuffer(), sext: stem?.ext };
+      const ok = await store.put('recs', rec), first = !t.rec; t.rec = rec; if (!me() || !cur1()) return;
+      setOut(e.blob, e.ext, t.song, true); $('ms').textContent = (ok ? '已自动存进 app 的“录音”。' : '') + (t.vid ? '戴耳机唱的话，录音里只有你的声音。' : ''); $('withv').hidden = !t.vid; duetZone(rec); if (first) roomTake(rec); else if (R?.rec === rec.id && !R.theirs) { R.sent = false; sendTake(); }
+    } catch (x) { bad(); }
   });
 }
 $('remix').onclick = () => T?.voice && mixNow(T); $('mo').oninput = e => $('mol').textContent = e.target.value + 'ms';
@@ -791,7 +1006,7 @@ $('mfile').onchange = async e => {
   if (tag && tag[1] !== x.vid) ask('伴奏版本不一样', '对方唱的不是同一个伴奏视频，开头长短可能不同，会对不齐。建议把邀请链接再发一次，用同一个伴奏重录。', '仍然合成', go);
   else if (rl && rl === x.role) ask('两个人都唱了' + rl, '这个文件也是' + rl + '，确定没选错吗？', '仍然合成', go); else go();
 };
-const mixParts = p => { const n = v => Math.min(14, .13 / (rmsOf(chan(v, 0)) || .1)), sg = p.x.role === '女声' ? 1 : -1; return { a: { buf: p.a, off: 0, norm: p.na ||= n(p.a), gain: 1, pan: .22 * sg, wet: .35 }, b: { buf: p.b, off: $('dof').value / 1000, norm: p.nb ||= n(p.b), gain: $('dvol').value / 100, pan: -.22 * sg, wet: .35 }, bg: p.bed ? Math.min(1.4, .1 / Math.max(.02, rmsOf(chan(p.bed, 0)))) : 0 }; };
+const mixParts = p => { const n = v => Math.min(14, .13 / (rmsOf(chan(v, 0)) || .1)), sg = p.x.role === '女声' ? 1 : -1; return { a: { buf: p.a, off: 0, norm: p.na ||= n(p.a), gain: 1, pan: .22 * sg, fx: FX.KTV, amt: .8 }, b: { buf: p.b, off: $('dof').value / 1000, norm: p.nb ||= n(p.b), gain: $('dvol').value / 100, pan: -.22 * sg, fx: FX.KTV, amt: .8 }, bg: p.bed ? Math.min(1.4, .1 / Math.max(.02, rmsOf(chan(p.bed, 0)))) : 0 }; };
 // 实时双轨试听：拖滑块马上听到变化，满意了再生成文件
 function stopLive() { if (!live) return; const l = live; live = null; l.src.forEach(s => { try { s.stop(); } catch {} }); l.ctx.close().catch(() => {}); clearInterval(l.iv); $('dplay').textContent = '试听'; }
 const livePos = () => live ? live.ctx.currentTime - live.t0 : 0;
@@ -816,7 +1031,7 @@ $('dsave').onclick = async () => {
 // 伴奏视频 + 录好的人声同步回放
 $('watch').onclick = async () => { stopLive();
   const vid = T.vid, x = T.play || T.rec; if (!vid || !x) return; $('au').pause(); const ctx = new (window.AudioContext || webkitAudioContext)(); ctx.resume();
-  page('sing'); $('ready').hidden = $('live').hidden = true; $('st').textContent = '回放：' + x.t; $('sa').textContent = '点视频播放'; resetTrace(null);
+  page('sing'); $('ready').hidden = $('live').hidden = true; $('fav').hidden = true; $('st').textContent = '回放：' + x.t; $('sa').textContent = '点视频播放'; resetTrace(null);
   const b = await decode(x.mix); let src = null, iv = 0, at = 0; const stop = () => { try { src && src.stop(); } catch {} src = null; };
   const play = () => { stop(); const t = yt.getCurrentTime(); if (t >= b.duration) return; src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); src.start(0, t); at = ctx.currentTime - t; };
   const end = () => { clearInterval(iv); stop(); ctx.close().catch(() => {}); watching = null; };
@@ -829,8 +1044,9 @@ if (!IN_CLAUDE) api().catch(() => {});   // 播放器先备好，点歌就能开
 tab('songs'); if (IN_CLAUDE) filter = '全部';
 drawMine().then(() => {
   const p = new URLSearchParams(location.search), v = p.get('v'), t = p.get('t');
-  if (v && /^[\w-]{11}$/.test(v) && t) { const a = p.get('a') || '合唱', r = ['男声', '女声'].includes(p.get('r')) ? p.get('r') : '独唱'; invited = true; let s = songs.find(x => x.t === t && x.a === a) || { id: '自选-' + t, t: t.slice(0, 60), a: a.slice(0, 40), custom: 1 }; s = Object.assign({}, s, { v }); const keep = vids[s.id]; delete vids[s.id]; openSong(s, r, 'yt'); if (keep && keep !== v) vids[s.id] = keep, delete vids[s.id];
-    if (/MicroMessenger|Instagram|FBAN|Line\//i.test(navigator.userAgent)) say('聊天软件里可能录不了音。点右上角菜单，选“在浏览器打开”。'); }
+  if (v && /^[\w-]{11}$/.test(v) && t) { const a = p.get('a') || '合唱', r = ['男声', '女声'].includes(p.get('r')) ? p.get('r') : '独唱'; invited = true; let s = songs.find(x => x.t === t && x.a === a) || { id: '自选-' + t, t: t.slice(0, 60), a: a.slice(0, 40), custom: 1 }; s = Object.assign({}, s, { v }); const rm = p.get('room'); const keep = vids[s.id]; delete vids[s.id]; openSong(s, r, 'yt'); if (keep && keep !== v) vids[s.id] = keep, delete vids[s.id];
+    if (rm && /^[a-z0-9]{8,16}$/.test(rm) && !IN_CLAUDE) { joinRoom(rm, v, s.t, s.a, r); roomSay(); }
+    if (/MicroMessenger|Instagram|FBAN|Line\//i.test(navigator.userAgent)) say('聊天软件里可能录不了音。点右上角菜单，选“在浏览器打开”。'); } else { const o = ls.get('ks.room', null); if (o && !IN_CLAUDE && Date.now() - o.ts < 3 * 864e5 && !(o.got && (o.sent || o.cloud))) { R = o; openRoom(); } }
 });
 addEventListener('resize', () => draw(S ? elapsed() : 0));
 window.__ks = { state: () => ({ S, T, prepped }), HOP_T };

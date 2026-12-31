@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>开嗓</title>
+<meta name="claude:search" content="开嗓 is a karaoke (K歌) web app in Chinese. Pick a Mandarin or Cantonese pop song or import your own audio, sing with earphones, see a live pitch line, get a score, and save the recording as MP3. Has duet invite links. Deep wine-red KTV look.">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#4a0d1b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="开嗓">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta property="og:title" content="开嗓：点开就能一起唱">
+<meta property="og:description" content="戴上耳机，选歌，录音，合唱。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+QingKe+HuangYou&text=%E5%BC%80%E5%97%93&display=swap">
+<style>
+/* 丝绒包厢：酒红大色块 + 珊瑚粉主色 + 薄荷色只给“你的声音” */
+:root{--bg:#4a0d1b;--deep:#350712;--card:#651a2b;--line:#8a3a4b;--ink:#fff1ec;--dim:#e6b9b8;--coral:#ff8d7e;--mint:#9df2cf;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+main,.page{max-width:720px;margin:auto;padding:0 16px calc(28px + env(safe-area-inset-bottom))}
+button,input,select{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;min-height:44px}
+:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+.btn{background:var(--card);border-radius:12px;padding:8px 16px;font-weight:600}
+.pri{background:var(--coral);color:#3a0510}
+.btn:disabled{opacity:.5}
+input[type=text],input[type=search]{width:100%;min-height:46px;border:0;border-radius:12px;background:var(--deep);padding:0 14px;font-size:16px}
+input::placeholder{color:#c99a9c}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--coral)}
+small,.dim{color:var(--dim);font-size:14px}
+[hidden]{display:none!important}
+h2{font-size:20px;margin:26px 0 10px;line-height:1.25}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>.g{flex:1}
+a{color:var(--coral)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="home">
+<style>
+#home header{margin:0 -16px;padding:calc(20px + env(safe-area-inset-top)) 16px 18px;background:repeating-linear-gradient(90deg,#8d1f35 0 14px,#7a182c 14px 26px,#98263d 26px 34px,#6d1326 34px 48px);display:flex;align-items:end;gap:14px}
+#home h1{font:400 52px/1 "ZCOOL QingKe HuangYou","PingFang SC",sans-serif;margin:0;flex:1}
+#home header small{color:#ffd9d2}
+nav{display:flex;gap:4px;margin:14px 0 12px;background:var(--deep);border-radius:14px;padding:4px}
+nav button{flex:1;border-radius:10px;font-weight:600;color:var(--dim)}
+nav [aria-selected=true]{background:var(--ink);color:#4a0d1b}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:12px -16px 4px;padding:0 16px;scrollbar-width:none}
+.chips button{flex:none;padding:0 14px;border-radius:22px;background:var(--card)}
+.chips [aria-pressed=true]{background:var(--coral);color:#3a0510;font-weight:600}
+.song{display:flex;width:100%;align-items:center;gap:12px;text-align:left;padding:10px 0;border-bottom:1px solid #6a2434;min-height:62px}
+.song b{display:block;font-size:17px;line-height:1.3}.song span{flex:1}
+.song i{font-style:normal;font-size:14px;color:#3a0510;background:var(--coral);padding:5px 14px;border-radius:16px;font-weight:600;flex:none}
+.song i.no{background:none;color:var(--dim);padding-right:0;font-weight:400}
+#duet{display:block;width:100%;text-align:left;background:var(--coral);color:#3a0510;border-radius:18px;padding:18px;margin:14px 0 4px;position:relative;overflow:hidden}
+#duet b{display:block;font-size:26px;line-height:1.15}#duet span{display:block;margin-top:4px;max-width:74%}
+#duet svg{position:absolute;right:-6px;bottom:-14px;width:128px}
+.rec{padding:12px 0;border-bottom:1px solid #6a2434}.rec strong{font-size:26px;color:var(--mint);width:52px}
+footer{margin-top:26px;color:var(--dim);font-size:14px}
+</style>
+<header><h1>开嗓</h1><small id="ver"></small></header>
+<button id="duet"><b>珊瑚海 · 合唱</b><span>选男声或女声，发链接给对方，各录各的再合成</span>
+<svg viewBox="0 0 128 110" aria-hidden="true"><path d="M30 110V70M30 86C14 80 12 66 16 52M30 76c12-6 14-18 10-32M72 110V48M72 82c-14-4-20-14-18-28M72 66c16-4 20-18 16-34M72 58c-8-8-8-20-2-30M104 110V74M104 90c10-4 14-14 12-24" fill="none" stroke="#c4263f" stroke-width="9" stroke-linecap="round"/><circle cx="50" cy="22" r="4" fill="#fff1ec"/><circle cx="96" cy="16" r="3" fill="#fff1ec"/></svg></button>
+<nav role="tablist"><button role="tab" data-tab="songs">点歌</button><button role="tab" data-tab="mine">我的歌</button><button role="tab" data-tab="recs">录音</button></nav>
+<section id="songs"><input type="search" id="q" placeholder="搜歌名或歌手" aria-label="搜歌名或歌手" autocomplete="off"><div class="chips" id="chips"></div><div id="list"></div></section>
+<section id="mine" hidden><p>导入手机里的歌，app 会分出伴奏，并拿原唱的音高跟你逐句对比打分。</p><button class="btn pri" id="imp">导入歌曲文件</button> <input type="file" id="file" multiple hidden><p class="dim">可以一次选原唱音频和 .lrc 歌词文件。如果你已有分好的伴奏和人声，两个文件一起选，打分最准。</p><div id="mylist"></div></section>
+<section id="recs" hidden><div id="reclist"></div></section>
+<footer><p>插有线耳机效果最好：蓝牙耳机的麦克风音质低、延迟大。</p></footer>
+</main>
+
+<div class="page" id="sing" hidden>
+<style>
+.bar{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 0 8px}
+.bar div{flex:1}.bar b{display:block;font-size:18px;line-height:1.25}
+.x{width:44px;font-size:26px;line-height:1;flex:none;background:var(--card);border-radius:50%}
+#stage{margin:0 -16px;background:#1f0409;aspect-ratio:16/9;position:relative;display:grid;place-items:center;overflow:hidden}
+#stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#lyr{text-align:center;padding:0 18px;font-size:19px;color:var(--dim)}#lyr b{display:block;font-size:27px;line-height:1.35;color:var(--ink);margin:8px 0}
+#cv{display:block;width:calc(100% + 32px);margin:0 -16px;height:190px;background:var(--deep)}
+#hud{display:flex;align-items:baseline;gap:12px;padding:10px 0;min-height:64px}#hud strong{font-size:40px;line-height:1;color:var(--mint);font-variant-numeric:tabular-nums}#hud span{flex:1}
+#lv{height:6px;border-radius:3px;background:var(--deep);overflow:hidden}#lv i{display:block;height:100%;width:0;background:var(--mint)}
+.seg{display:flex;background:var(--deep);border-radius:12px;padding:4px;gap:4px}.seg button{flex:1;border-radius:9px;color:var(--dim)}.seg [aria-pressed=true]{background:var(--ink);color:#4a0d1b;font-weight:600}
+.big{width:100%;min-height:58px;font-size:20px;border-radius:16px;margin:14px 0 8px}
+.step{display:flex;align-items:center;gap:8px}.step button{width:44px;background:var(--card);border-radius:12px;font-size:22px}.step output{width:64px;text-align:center}
+.note{background:var(--card);border-radius:12px;padding:12px 14px;margin:12px 0}
+label.f{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:10px}
+details{margin:12px 0;border-top:1px solid #6a2434}summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+</style>
+<div class="bar"><button class="x" data-home aria-label="返回">‹</button><div><b id="st"></b><small id="sa"></small></div></div>
+<div id="stage"><div id="yt"></div><div id="lyr"></div></div>
+<canvas id="cv" aria-label="实时音高线"></canvas>
+<div id="live" hidden><div id="hud"><strong id="sc">–</strong><span id="hint" role="status"></span><small id="clk"></small></div><div id="lv"><i></i></div>
+<label class="f" id="gv"><span>原唱带唱</span><input type="range" id="guide" min="0" max="100" value="0"></label>
+<label class="f"><span>耳返</span><input type="range" id="mon" min="0" max="100" value="0"></label>
+<div class="row"><button class="btn g" id="pause">暂停</button><button class="btn g" id="again">重唱</button><button class="btn pri g" id="done">唱完了</button></div></div>
+<div id="ready"><p id="msg" class="note" role="status" hidden></p>
+<div class="seg" id="srcs" hidden style="margin-top:12px"><button data-m="yt">YouTube 伴奏</button><button data-m="file">我导入的音频</button></div>
+<div id="part"><h2 id="ph">你唱哪部分？</h2><div class="seg" id="roles"><button data-r="独唱">独唱</button><button data-r="男声">男声</button><button data-r="女声">女声</button></div></div>
+<div id="keyrow" class="row" style="margin-top:14px"><span class="g">升降调</span><div class="step"><button data-k="-1" aria-label="降调">−</button><output id="key">原调</output><button data-k="1" aria-label="升调">+</button></div></div>
+<button class="btn pri big" id="go">开始唱</button>
+<button class="btn" id="invite" style="width:100%">发链接，邀请对方唱另一半</button>
+<p class="dim" id="tip"></p>
+<details id="swap"><summary>换一个伴奏</summary><div class="chips" id="alts" style="margin-top:0"></div><p><a id="find" target="_blank" rel="noopener">在 YouTube 找这首歌的伴奏</a>，复制视频链接贴到这里：</p><div class="row"><input type="text" id="url" class="g" placeholder="YouTube 链接" autocomplete="off" style="flex:1"><button class="btn" id="use">使用</button></div><p>或者 <button class="btn" id="imp2">导入音频文件</button>，可以和原唱逐句对比。</p></details></div>
+</div>
+
+<div class="page" id="res" hidden>
+<style>
+#tot{display:flex;align-items:end;gap:18px;background:var(--coral);color:#3a0510;margin:0 -16px;padding:18px 16px}
+#tot strong{flex:none;font-size:clamp(76px,23vw,104px);line-height:.82;letter-spacing:-.03em;font-variant-numeric:tabular-nums}#tot b{font-size:30px;line-height:1}#tot p{margin:6px 0 0}
+.met{display:grid;grid-template-columns:64px 1fr 40px;gap:12px;align-items:center;margin:10px 0}.met div{height:12px;border-radius:6px;background:var(--deep);overflow:hidden}.met i{display:block;height:100%;background:var(--mint)}
+#phr{display:flex;align-items:end;gap:3px;height:112px}#phr button{flex:1;min-height:0;height:100%;display:flex;align-items:end}#phr i{display:block;width:100%;border-radius:4px 4px 0 0;background:var(--dim)}#phr .lo{background:var(--coral)}
+audio{width:100%;margin:6px 0}
+</style>
+<div class="bar"><button class="x" data-home aria-label="返回">‹</button><div><b id="rt"></b><small id="ra"></small></div></div>
+<div id="tot"><strong id="rs"></strong><div><b id="rg"></b><p id="rw"></p></div></div>
+<div id="mets"></div>
+<div id="pw"><h2>逐句得分</h2><div id="phr"></div><p class="dim">点一根柱子，从那一句开始听。</p></div>
+<h2>你的录音</h2><p id="ms" role="status" class="dim">正在混音…</p><audio id="au" controls playsinline hidden></audio>
+<div class="row"><button class="btn pri g" id="save" disabled>保存到手机</button><button class="btn g" id="retry">再唱一次</button></div>
+<div id="withv" hidden><button class="btn" id="watch" style="width:100%;margin-top:10px">配着伴奏视频一起听</button></div>
+<details id="mixd"><summary>调混音</summary>
+<label class="f"><span>人声</span><input type="range" id="mv" min="0" max="200" value="100"></label>
+<label class="f" id="mil"><span>伴奏</span><input type="range" id="mi" min="0" max="200" value="100"></label>
+<label class="f"><span>混响</span><input type="range" id="mr" min="0" max="100" value="35"></label>
+<label class="f"><span>人声对齐 <small id="mol"></small></span><input type="range" id="mo" min="-300" max="300" step="10" value="0"></label>
+<button class="btn" id="remix">重新混音</button></details>
+<div id="dz"><h2>合唱</h2><p>把你这一轨发给对方，或者选对方发来的那一轨来合成。</p><div class="row"><button class="btn g" id="sendstem">发我的声音</button><button class="btn pri g" id="merge">选对方的录音</button></div><button class="btn" id="inv2" style="width:100%;margin-top:10px">发链接，请对方来录另一半</button>
+<div id="mixer" class="note" hidden><b>两个人的声音</b><input type="range" id="dpos" min="0" max="1000" value="0" aria-label="试听位置"><label class="f"><span>对方音量</span><input type="range" id="dvol" min="0" max="200" value="100"></label><label class="f"><span>对方对齐 <small id="dol"></small></span><input type="range" id="dof" min="-600" max="600" step="10" value="0"></label><label class="f" id="bofl" hidden><span>伴奏对齐 <small id="bol"></small></span><input type="range" id="bof" min="-15000" max="15000" step="50" value="0"></label><div class="row"><button class="btn g" id="dplay">试听</button><button class="btn pri g" id="dsave">生成合唱文件</button></div></div>
+<p class="dim">合唱文件里是两个人的声音。想连伴奏一起合进去，选文件时把伴奏音频也选上（文件名带“伴奏”）。</p></div>
+<input type="file" id="mfile" multiple hidden>
+</div>
+
+<div id="sheet" hidden><style>#sheet{position:fixed;inset:0;background:#1f0409cc;display:grid;align-items:end;z-index:9}#sheet>div{background:var(--bg);border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));max-width:720px;width:100%;margin:auto auto 0;display:grid;gap:10px;max-height:90vh;overflow:auto}#sheet h2,#sheet p{margin:0}#toast{position:fixed;left:16px;right:16px;bottom:calc(24px + env(safe-area-inset-bottom));margin:auto;max-width:440px;background:var(--ink);color:#4a0d1b;border-radius:14px;padding:12px 16px;z-index:10;text-align:center}</style><div role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status" hidden></div>
+
+<script id="dsp">
+// ===== 音频算法：FFT / 中置人声分离 / 变调 / 音高检测 / 打分 =====
+const SR = 44100, HOP_T = 512 / 11025;
+
+function makeFFT(n) {
+  const cos = new Float32Array(n / 2), sin = new Float32Array(n / 2), rev = new Uint32Array(n);
+  for (let i = 0; i < n / 2; i++) { cos[i] = Math.cos(2 * Math.PI * i / n); sin[i] = Math.sin(2 * Math.PI * i / n); }
+  const bits = Math.log2(n);
+  for (let i = 0; i < n; i++) { let r = 0; for (let b = 0; b < bits; b++) r |= ((i >> b) & 1) << (bits - 1 - b); rev[i] = r; }
+  // 正变换；逆变换把 re/im 对调传入即可
+  return (re, im) => {
+    for (let i = 0; i < n; i++) { const j = rev[i]; if (j > i) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+    for (let size = 2; size <= n; size <<= 1) {
+      const h = size >> 1, step = n / size;
+      for (let i = 0; i < n; i += size) for (let j = 0, k = 0; j < h; j++, k += step) {
+        const a = i + j, b = a + h, wr = cos[k], wi = -sin[k];
+        const xr = re[b] * wr - im[b] * wi, xi = re[b] * wi + im[b] * wr;
+        re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi;
+      }
+    }
+  };
+}
+
+// 原唱通常混在正中间：逐频点比较左右声道，把“左右一致”的中置成分抽出来当人声
+function separate(L, R, onProgress) {
+  const N = 4096, H = 1024, len = L.length, fft = makeFFT(N);
+  const win = new Float32Array(N); for (let i = 0; i < N; i++) win[i] = Math.sqrt(.5 - .5 * Math.cos(2 * Math.PI * i / N));
+  const band = new Float32Array(N / 2 + 1);
+  for (let k = 0; k <= N / 2; k++) {
+    const f = k * SR / N;
+    band[k] = f < 110 ? 0 : f < 180 ? (f - 110) / 70 : f < 9000 ? 1 : f < 13000 ? 1 - .7 * (f - 9000) / 4000 : .3;
+  }
+  const oL = new Float32Array(len), oR = new Float32Array(len), V = new Float32Array(len);
+  const re = new Float32Array(N), im = new Float32Array(N), vr = new Float32Array(N), vi = new Float32Array(N);
+  const g0 = new Float32Array(N / 2 + 1), g1 = new Float32Array(N / 2 + 1);
+  let mid = 0, side = 0;
+  for (let i = 0; i < len; i += 7) { const m = L[i] + R[i], s = L[i] - R[i]; mid += m * m; side += s * s; }
+  const total = Math.ceil((len + N) / H);
+  for (let fr = 0, p = -N + H; p < len; p += H, fr++) {
+    for (let i = 0; i < N; i++) { const q = p + i, ok = q >= 0 && q < len; re[i] = ok ? L[q] * win[i] : 0; im[i] = ok ? R[q] * win[i] : 0; }
+    fft(re, im);
+    for (let k = 0; k <= N / 2; k++) {                       // 求每个频点的中置比例
+      const m = (N - k) & (N - 1);
+      const lr = (re[k] + re[m]) / 2, li = (im[k] - im[m]) / 2, rr = (im[k] + im[m]) / 2, ri = (re[m] - re[k]) / 2;
+      const e = lr * lr + li * li + rr * rr + ri * ri + 1e-12;
+      const c = Math.max(0, 2 * (lr * rr + li * ri) / e);
+      g1[k] = band[k] * c * c * c;
+    }
+    for (let k = 0; k <= N / 2; k++) {                       // 频率 + 时间平滑，减少“水声”
+      const a = g1[Math.max(0, k - 1)], b = g1[k], c = g1[Math.min(N / 2, k + 1)];
+      const s = (a + 2 * b + c) / 4; g0[k] = s > g0[k] ? .8 * s + .2 * g0[k] : .55 * s + .45 * g0[k];
+    }
+    for (let k = 0; k <= N / 2; k++) {
+      const m = (N - k) & (N - 1);
+      const lr = (re[k] + re[m]) / 2, li = (im[k] - im[m]) / 2, rr = (im[k] + im[m]) / 2, ri = (re[m] - re[k]) / 2;
+      const cr = (lr + rr) / 2 * g0[k], ci = (li + ri) / 2 * g0[k];
+      const a = lr - cr, b = li - ci, c = rr - cr, d = ri - ci;
+      vr[k] = cr; vi[k] = ci; if (m !== k) { vr[m] = cr; vi[m] = -ci; }
+      re[k] = a - d; im[k] = b + c; if (m !== k) { re[m] = a + d; im[m] = c - b; }
+    }
+    fft(im, re); fft(vi, vr);
+    const s = 1 / (2 * N);
+    for (let i = 0; i < N; i++) { const q = p + i; if (q < 0 || q >= len) continue; const w = win[i] * s; oL[q] += re[i] * w; oR[q] += im[i] * w; V[q] += vr[i] * w; }
+    if (onProgress && fr % 200 === 0) onProgress(fr / total);
+  }
+  return { L: oL, R: oR, V, mono: side < mid * 2e-4 };
+}
+
+// WSOLA 变速 + 重采样 = 变调不变速
+function pitchShift(chs, semis) {
+  if (!semis) return chs;
+  const r = Math.pow(2, semis / 12), N = 2048, Hs = 1024, S = 400, len = chs[0].length;
+  const outLen = Math.floor(len * r) + N, win = new Float32Array(N);
+  for (let i = 0; i < N; i++) win[i] = .5 - .5 * Math.cos(2 * Math.PI * i / N);
+  const st = chs.map(() => new Float32Array(outLen + N)), a = chs[0], b = chs[1] || chs[0];
+  let prev = 0;
+  for (let k = 0; k * Hs < outLen; k++) {
+    let base = Math.round(k * Hs / r), best = base;
+    if (k) {
+      const tgt = prev + Hs; let bs = -Infinity;
+      const corr = (c, dec) => { let x = 0, e = 1e-9; for (let i = 0; i < 1024; i += dec) { const t = (a[tgt + i] || 0) + (b[tgt + i] || 0), v = (a[c + i] || 0) + (b[c + i] || 0); x += t * v; e += v * v; } return x / Math.sqrt(e); };
+      for (let d = -S; d <= S; d += 8) { const c = base + d; if (c < 0) continue; const v = corr(c, 8); if (v > bs) { bs = v; best = c; } }
+      const m = best; bs = -Infinity;
+      for (let d = -7; d <= 7; d++) { const c = m + d; if (c < 0) continue; const v = corr(c, 4); if (v > bs) { bs = v; best = c; } }
+    }
+    for (let ch = 0; ch < chs.length; ch++) { const x = chs[ch], y = st[ch], o = k * Hs; for (let i = 0; i < N; i++) { const q = best + i; if (q < len) y[o + i] += x[q] * win[i]; } }
+    prev = best;
+  }
+  return st.map(y => {
+    const o = new Float32Array(len);
+    for (let i = 0; i < len; i++) { const p = i * r, j = p | 0, t = p - j; const y0 = y[j - 1] || 0, y1 = y[j] || 0, y2 = y[j + 1] || 0, y3 = y[j + 2] || 0;
+      o[i] = y1 + .5 * t * (y2 - y0 + t * (2 * y0 - 5 * y1 + 4 * y2 - y3 + t * (3 * (y1 - y2) + y3 - y0))); }
+    return o;
+  });
+}
+
+function resampleTo(x, from, to) {
+  const r = from / to, n = Math.floor(x.length / r), o = new Float32Array(n), w = Math.max(1, Math.round(r));
+  for (let i = 0; i < n; i++) { const c = i * r; let s = 0, m = 0; for (let j = -w; j <= w; j++) { const q = Math.round(c + j); if (q < 0 || q >= x.length) continue; const g = 1 - Math.abs(q - c) / (w + 1); if (g > 0) { s += x[q] * g; m += g; } } o[i] = m ? s / m : 0; }
+  return o;
+}
+
+// 归一化差分（McLeod）音高检测，返回 [MIDI 音高 或 0, 清晰度, rms]
+function pitchAt(x, off, W, rate, lo, hi) {
+  let e = 0; for (let i = 0; i < W; i++) e += x[off + i] * x[off + i];
+  const rms = Math.sqrt(e / W); if (rms < 1e-4) return [0, 0, rms];
+  const t0 = Math.max(2, Math.floor(rate / hi)), t1 = Math.min(W >> 1, Math.ceil(rate / lo)), n = pitchAt.buf || (pitchAt.buf = new Float32Array(4096));
+  const F = pitchAt.fft || (pitchAt.fft = makeFFT(2048)), ar = pitchAt.ar || (pitchAt.ar = new Float32Array(2048)), ai = pitchAt.ai || (pitchAt.ai = new Float32Array(2048));
+  ar.fill(0); ai.fill(0); for (let i = 0; i < W; i++) ar[i] = x[off + i];
+  F(ar, ai); for (let i = 0; i < 2048; i++) { ar[i] = (ar[i] * ar[i] + ai[i] * ai[i]) / 2048; ai[i] = 0; } F(ar, ai);
+  let max = 0, m = 2 * e;
+  for (let t = 1; t <= t1 + 1; t++) {
+    const a = x[off + t - 1], b = x[off + W - t]; m -= a * a + b * b;
+    if (t < t0 - 1) { n[t] = 0; continue; }
+    n[t] = m > 1e-9 ? 2 * ar[t] / m : 0;
+  }
+  for (let t = t0; t <= t1; t++) if (n[t] > max && n[t] >= n[t - 1] && n[t] >= n[t + 1]) max = n[t];
+  if (max < .3) return [0, max, rms];
+  for (let t = t0; t <= t1; t++) if (n[t] >= .9 * max && n[t] >= n[t - 1] && n[t] >= n[t + 1]) {
+    const d = n[t - 1] - 2 * n[t] + n[t + 1], tt = t + (d ? .5 * (n[t - 1] - n[t + 1]) / d : 0);
+    return [69 + 12 * Math.log2(rate / tt / 440), n[t], rms];
+  }
+  return [0, max, rms];
+}
+
+function pitchTrack(x, rate, clarity, floor) {
+  const y = resampleTo(x, rate, 11025), W = 1024, H = 512, n = Math.max(0, Math.floor((y.length - W) / H) + 1);
+  // 高通，去掉低频轰鸣
+  let px = 0, py = 0; const a = .955; for (let i = 0; i < y.length; i++) { const v = y[i]; py = a * (py + v - px); px = v; y[i] = py; }
+  const p = new Float32Array(n), c = new Float32Array(n), r = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const o = pitchAt(y, i * H, W, 11025, 75, 1000); p[i] = o[0]; c[i] = o[1]; r[i] = o[2]; }
+  const s = Array.from(r).sort((a, b) => a - b), gate = Math.max(floor, (s[Math.floor(n * .95)] || 0) * .1);
+  for (let i = 0; i < n; i++) if (c[i] < clarity || r[i] < gate) p[i] = 0;
+  const q = p.slice();                                        // 中值滤波，去孤立点和八度跳
+  for (let i = 2; i < n - 2; i++) { if (!p[i]) continue; const w = [p[i - 2], p[i - 1], p[i], p[i + 1], p[i + 2]].filter(v => v).sort((a, b) => a - b); const md = w[w.length >> 1]; if (Math.abs(p[i] - md) > 1.5) q[i] = md; }
+  for (let i = 0; i < n;) { if (!q[i]) { i++; continue; } let j = i; while (j < n && q[j]) j++; if (j - i < 3) q.fill(0, i, j); i = j; }
+  return { p: q, rms: r };
+}
+
+const fold = d => d - 12 * Math.round(d / 12);
+
+// me：我的音高帧（以歌曲时间为轴）；ref：原唱音高帧或 null
+function scoreTake(me, ref, frames, loose, duet, lat = .08) {
+  const n = Math.min(frames, me.length), clamp = v => Math.max(0, Math.min(1, v));
+  const voiced = []; for (let i = 0; i < n; i++) if (me[i]) voiced.push(me[i]);
+  const out = { voiced: voiced.length * HOP_T, lag: 0, phrases: [], hasRef: !!ref };
+  if (voiced.length < 20) return Object.assign(out, { total: 0, pitch: 0, rhythm: 0, stable: 0, silent: true });
+  const sorted = voiced.slice().sort((a, b) => a - b);
+  out.low = sorted[Math.floor(sorted.length * .03)]; out.high = sorted[Math.floor(sorted.length * .97)];
+  // 稳定度：长音内的二阶抖动（颤音是平滑的，不会被扣）
+  const jit = []; for (let i = 2; i < n; i++) if (me[i] && me[i - 1] && me[i - 2] && Math.abs(me[i] - me[i - 2]) < 1) jit.push(Math.abs(me[i] - 2 * me[i - 1] + me[i - 2]));
+  jit.sort((a, b) => a - b); const j = jit.length ? jit[Math.floor(jit.length * .6)] : 1;
+  out.stable = clamp(1 - (j - .1) / .7);
+  const credit = d => { d = Math.abs(d); return d <= .5 ? 1 : d >= 2 ? 0 : 1 - (d - .5) / 1.5; };
+  if (ref) {
+    let best = -1;
+    const c0 = Math.round(lat / HOP_T); for (let lag = Math.max(0, c0 - 2); lag <= c0 + 2; lag++) { let s = 0; for (let i = 0; i + lag < n; i++) if (ref[i] && me[i + lag]) s += credit(fold(me[i + lag] - ref[i])); if (s > best * 1.002) { best = s; out.lag = lag; } }
+    const L = out.lag; let nr = 0, both = 0, cs = 0, signed = [];
+    const per = new Float32Array(n).fill(-1);
+    for (let i = 0; i + L < n; i++) {
+      if (!ref[i]) continue; nr++;
+      let m = 0, hit = 0; for (const o of [0, -1, 1]) { const v = me[i + L + o]; if (v) { hit = 1; const c = credit(fold(v - ref[i])); if (c > m) m = c; } } // 允许一帧的进音误差
+      per[i] = m; if (hit) { both++; cs += m; if (me[i + L]) { const d = fold(me[i + L] - ref[i]); if (Math.abs(d) < 2) signed.push(d); } }
+    }
+    if (nr < 20) return scoreTake(me, null, frames, loose, duet, lat);
+    out.pitch = both ? cs / both : 0;
+    out.rhythm = clamp(both / nr / (loose ? .75 : .92));
+    // 进音时机：每个原唱起音，找最近的我的起音，看偏差
+    const dev = []; for (let i = 3; i + L < n; i++) if (ref[i] && !ref[i - 1] && !ref[i - 2]) { let b = 99; for (let k = -8; k <= 8; k++) { const q = i + L + k; if (q > 1 && q < n && me[q] && !me[q - 1] && Math.abs(k) < Math.abs(b)) b = k; } if (b !== 99) dev.push(b * HOP_T); }
+    if (!loose && dev.length > 2) { dev.sort((a, b) => a - b); out.timing = dev[dev.length >> 1]; const ab = dev.map(Math.abs).sort((a, b) => a - b); out.rhythm *= clamp(1 - (ab[ab.length >> 1] - .07) / .35); }
+    signed.sort((a, b) => a - b); out.bias = signed.length ? Math.round(signed[signed.length >> 1] * 100) : 0;
+    const gap = Math.round(.45 / HOP_T), maxL = Math.round(9 / HOP_T);
+    for (let i = 0; i < n;) {
+      if (per[i] < 0) { i++; continue; }
+      let k = i, last = i; while (k < n && k - last <= gap && k - i < maxL) { if (per[k] >= 0) last = k; k++; }
+      let s = 0, c = 0; for (let q = i; q <= last; q++) if (per[q] >= 0) { s += per[q]; c++; }
+      if (c >= 8) out.phrases.push({ t: i * HOP_T, d: (last - i + 1) * HOP_T, s: s / c });
+      i = last + 1;
+    }
+    out.total = Math.round(100 * out.pitch * .62 * (.4 + .6 * out.rhythm) + 100 * out.rhythm * .25 * clamp(out.pitch * 1.6) + 100 * out.stable * .13 * clamp(out.rhythm * 1.5));
+  } else {
+    // 没有原唱：看音落在十二平均律上的准度（先估整体偏调）
+    let x = 0, y = 0; for (const v of voiced) { x += Math.cos(2 * Math.PI * v); y += Math.sin(2 * Math.PI * v); }
+    const tune = Math.atan2(y, x) / (2 * Math.PI); let e = 0;
+    for (const v of voiced) { const d = v - tune; e += Math.abs(d - Math.round(d)); }
+    out.pitch = clamp(1 - (e / voiced.length - .08) / .19);
+    out.rhythm = clamp(voiced.length / n / (duet ? .2 : .4)); out.bias = 0;
+    out.total = Math.round(92 * (.5 * out.pitch + .3 * out.stable + .2 * out.rhythm));
+  }
+  return out;
+}
+
+</script>
+<script id="app">
+{
+const VERSION = 'v1.2.0';
+const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const IN_CLAUDE = !!window.claude || /claude/.test(location.hostname);   // Claude 预览里不能嵌 YouTube
+const mmss = t => { t = Math.max(0, t | 0); return (t / 60 | 0) + ':' + String(t % 60).padStart(2, '0'); };
+$('ver').textContent = VERSION;
+
+// ---------- 曲库：歌手|歌名:伴奏视频ID ----------
+const CAT = `周杰伦|珊瑚海:0mNtXku7GLw,晴天:PYi0ZhxEmhk,七里香:bORgW9Yq_mQ,青花瓷:DECDeAeqn70,夜曲:oV2lghiIhG0,简单爱:Nm5ZpbdwuI0,搁浅:e5uU5z0LLDE,安静:CLM1eczhcc0,龙卷风:ujy0GKYq_NE,东风破:1CPNZwjsEiU,反方向的钟:maeKirI3Mvc,爱在西元前:64LQpTndJZI,开不了口:vEsCSNxgnjs,回到过去:lOJ4JacC4CI,黑色幽默:mWkbskDYXsc,星晴:4TyoSJiiF_I,可爱女人:PFGh2OXwarA,双截棍:uoj0oHxr_90,暗号:v_Dmbqz9SsU,轨迹:bt_KTV38mtQ,断了的弦:Y5WA3H0OClU,你听得到:ImXiUCruiTo,以父之名:dqm7uACiKH0,半岛铁盒:MEXzo-tlqzM,分裂:K6Lb2Z19Vtc,上海一九四三:rfUcPezLDR0,外婆:EMtfYbRud-0,我的地盘:rZzWITce8G8,爷爷泡的茶:FwVPnbLuiTo,她的睫毛:lQtmZayh_7I,三年二班:cMB9juyZJqU,龙拳:EPhFQHqDb2s,忍者:quLzRa1tkBw,威廉古堡:ebqugzn3l4k,对不起:e4czuN2rnDc,娘子:SEz_JeHsItg,伊斯坦堡:_XcEBvX1Hqo,完美主义:YEiRUcMzbOQ,爸我回来了:cRCxRwhTOCc,梯田:R_9Ybr2-u_A,懦夫:qbcfOUYIHbE,双刀:O_Q9O1KI1c0,同一种调调:cwcBXA6tfuc,米兰的小铁匠:rGbnSc1Ou6Q,半兽人:NqPel89HW20,超人不会飞:zhVGL_1OqMI,稻香,告白气球,一路向北,蒲公英的约定
+陈奕迅|十年:lOvgkNV6oBE,富士山下:z9oXg-In_Pg,浮夸:Q0a09G1FRX0,K歌之王:L9zHm1uzQyQ,你的背包:q7bfkMgv3SE,十面埋伏:SaeqKKMofuI,人来人往:k3HV-Dyv1B8,陀飞轮:HahdB5n3Bds,爱情转移,好久不见,红玫瑰,单车,淘汰,孤勇者
+宋冬野|董小姐:gUsENnQgMtQ,斑马斑马:_yYnlA935P8,安和桥:Ae_vJpa_J80,六层楼:zXbAg_MEFog,莉莉安,郭源潮
+林俊杰|她说:r5XKS8cubMI,修炼爱情:ij2nwNMZlww,加油:cnkSfjuIYHk,江南,可惜没如果,不为谁而作的歌,曹操
+五月天|任性:rKZCv7jqwdY,忘词:LuwsmsYgJNY,倔强,突然好想你,知足,温柔,后来的我们
+张惠妹|连名带姓:Z17nY685KDk,听海,我可以抱你吗,记得
+S.H.E|恋人未满:MVI5QE3p-xc,Belief:N4TbfUHaBjg,好人有好抱:MEObB_rQhrM,中国话,Super Star
+梁静茹|勇气:0mIBUWxc2Dg,会呼吸的痛:QflTyEgBUPk,分手快乐,宁夏,可惜不是你,暖暖
+莫文蔚|慢慢喜欢你:7PhXHs33MYw,忽然之间:-h-547TC680,阴天,盛夏的果实
+卢广仲|我爱你:nU_ZE1kLFxw,鱼仔:sZ1C2xmZmRc,刻在我心底的名字
+韦礼安|女孩:ZIzRPb7UbAI,还是会:Zff45THIQkk,如果可以
+杨丞琳|雨爱:ss6n_4aLW_g,暧昧
+A-Lin|给我一个理由忘记:s8BUbzPJv4g
+范玮琪、张韶涵|如果的事:SmxpGu0y_qU
+张韶涵|隐形的翅膀,欧若拉,遗失的美好
+容祖儿|就让这大雨全都落下:tgs5hPjqpwI
+岑宁儿|追光者:4UTgKcT2mxo
+告五人|给你一瓶魔法药水:HyKsHvwZcsg
+徐佳莹|一样的月光:-BkUmp88URc
+李佳薇|甲乙丙丁:pA6MquQ121M
+周深|大梦归:94o1MvEsxDc
+陈华|可是:cBli5LCqwX4,第八大洋:e3vRGTTdg5s
+DIOR大颖、郭家玮|我以为我们会结婚:2dsLMszQ7ug
+汪苏泷|像晴天像雨天:HURrqRRTdq0
+LBI利比|跳楼机:LVYeDWiH7i0
+蔡旻佑|我可以:cyqsYUTUB6c
+庾澄庆|缺口:k7Og_6clol4
+邓紫棋|泡沫,光年之外,喜欢你
+孙燕姿|遇见,天黑黑,绿光,开始懂了
+蔡依林|日不落,倒带,说爱你
+王菲|红豆,匆匆那年,传奇,我愿意
+李宗盛|山丘,凡人歌
+邓丽君|月亮代表我的心,甜蜜蜜,我只在乎你
+张学友|吻别,一路上有你,她来听我的演唱会
+刘若英|后来,很爱很爱你,成全
+罗大佑|童年,恋曲1990,光阴的故事
+周华健|朋友,花心
+任贤齐|心太软,伤心太平洋
+张信哲|爱如潮水,过火,信仰
+陶喆|爱很简单,普通朋友,小镇姑娘
+王力宏|唯一,大城小爱,你不知道的事
+朴树|平凡之路,那些花儿,生如夏花
+李健|贝加尔湖畔,风吹麦浪
+许巍|蓝莲花,曾经的你
+赵雷|成都,理想,南方姑娘
+李荣浩|李白,年少有为,模特
+薛之谦|演员,丑八怪,认真的雪
+毛不易|消愁,像我这样的人
+苏打绿|小情歌,无与伦比的美丽
+田馥甄|小幸运,寂寞寂寞就好`;
+const ALT = { '周杰伦-珊瑚海': [['男女分段字幕', '0mNtXku7GLw'], ['原版伴奏', 'uZMr7bL8xbM'], ['拼音字幕', 'JaK8mFScMvw'], ['降 2 度', '04Bsy31pv14'], ['女 Key 升 5 度', 'wDCTfYNFnC0']], '宋冬野-斑马斑马': [['KTV 版', '_yYnlA935P8'], ['歌词版', 'dxCyS0JRHqs'], ['吉他', 'aR1Lq4qCF2U']], '宋冬野-董小姐': [['歌词版', 'gUsENnQgMtQ'], ['吉他', 'U_aQfi6djjM']], '陈奕迅-富士山下': [['原版伴奏', 'z9oXg-In_Pg'], ['粤拼字幕', 'dzCbgnJ2970']] };
+const songs = [];
+// 自带示范：公版旋律（1920 年代以前），app 自己合成伴奏，音高是准确的谱子
+const WARM = [
+ { id: 'w1', t: '送别（旋律）', bpm: 84, root: 60, n: '5 3/ 5/ 1^:2 6 1^ 5:2 5 1/ 2/ 3 2/ 1/ 2:4 5 3/ 5/ 1^:1.5 7/ 6 1^ 5:2 5 2/ 3/ 4:1.5 7_/ 1:4 6 1^ 1^:2 7 6/ 7/ 1^:2 6/ 7/ 1^/ 6/ 6/ 5/ 3/ 1/ 2:4 5 3/ 5/ 1^:1.5 7/ 6 1^ 5:2 5 2/ 3/ 4:1.5 7_/ 1:4', c: '1 1 4 1 1 1 5 5 1 1 4 1 5 5 1 1 4 4 5 1 4 1 5 5 1 1 4 1 5 5 1 1' },
+ { id: 'w2', t: '欢乐颂（旋律）', bpm: 100, root: 60, n: '3 3 4 5 5 4 3 2 1 1 2 3 3:1.5 2/ 2:2 3 3 4 5 5 4 3 2 1 1 2 3 2:1.5 1/ 1:2 2 2 3 1 2 3/ 4/ 3 1 2 3/ 4/ 3 2 1 2 5_:2 3 3 4 5 5 4 3 2 1 1 2 3 2:1.5 1/ 1:2', c: '1 1 5 5 1 1 5 5 1 1 5 5 1 1 5 1 5 1 5 1 5 1 5 5 1 1 5 5 1 1 5 1' },
+ { id: 'w3', t: '小星星（旋律）', bpm: 92, root: 60, n: '1 1 5 5 6 6 5:2 4 4 3 3 2 2 1:2 5 5 4 4 3 3 2:2 5 5 4 4 3 3 2:2 1 1 5 5 6 6 5:2 4 4 3 3 2 2 1:2', c: '1 1 4 1 4 1 5 1 1 4 1 5 1 4 1 5 1 1 4 1 4 1 5 1' }];
+CAT.split('\n').forEach(l => { const [a, s] = l.split('|'); s.split(',').forEach(x => { const [t, v] = x.split(':'); songs.push({ id: a + '-' + t, t, a, v }); }); });
+WARM.forEach(w => songs.push(Object.assign(w, { a: '开嗓练习', synth: 1 })));
+
+// ---------- 存储 ----------
+const ls = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const vids = ls.get('ks.vids', {});
+let dbp; const mem = { songs: new Map(), recs: new Map() };
+const odb = () => dbp ||= new Promise(r => { try { const q = indexedDB.open('kaisang', 1); q.onupgradeneeded = () => { q.result.createObjectStore('songs', { keyPath: 'id' }); q.result.createObjectStore('recs', { keyPath: 'id' }); }; q.onsuccess = () => r(q.result); q.onerror = () => r(null); } catch { r(null); } });
+const tx = async (s, m, f) => { const d = await odb(); if (!d) return null; return new Promise((r, j) => { const t = d.transaction(s, m), q = f(t.objectStore(s)); t.oncomplete = () => r(q.result); t.onerror = t.onabort = () => j(t.error); }); };
+const store = {
+  async put(s, o) { mem[s].set(o.id, o); try { await tx(s, 'readwrite', x => x.put(o)); if (!await odb()) throw 0; return true; } catch { toast('手机存储空间不够或被禁用，这一条关掉页面后会丢，请先保存到手机'); return false; } },
+  async all(s) { let l = []; try { l = await tx(s, 'readonly', x => x.getAll()) || []; } catch {} l.forEach(o => mem[s].set(o.id, o)); return [...mem[s].values()].sort((a, b) => b.at - a.at); },
+  async del(s, id) { mem[s].delete(id); try { await tx(s, 'readwrite', x => x.delete(id)); } catch {} }
+};
+
+// ---------- 小工具 ----------
+let tt; const toast = m => { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 4200); };
+const sheet = html => { $('sheet').firstElementChild.nextElementSibling.innerHTML = html; $('sheet').hidden = false; };
+$('sheet').onclick = e => { if (e.target.id === 'sheet' || e.target.closest('[data-close]')) $('sheet').hidden = true; };
+let workers = 0;
+const work = (cmd, data, transfer = [], prog) => new Promise((ok, no) => {
+  const src = $('dsp').textContent + `
+onmessage=e=>{const{cmd,d}=e.data,P=v=>postMessage({p:v});try{let o,t=[];
+if(cmd==='sep'){o=separate(d.L,d.R,P);t=[o.L.buffer,o.R.buffer,o.V.buffer];if(d.track)o.ref=pitchTrack(o.V,SR,.8,.004).p}
+if(cmd==='shift'){o=pitchShift(d.ch,d.k);t=o.map(x=>x.buffer)}
+if(cmd==='track')o=pitchTrack(d.x,d.sr,d.c,d.f);
+if(cmd==='mp3'){let got=0;for(const u of d.urls){try{importScripts(u);got=1;break}catch(x){}}if(!got)throw Error('mp3');
+const n=d.ch.length,enc=new lamejs.Mp3Encoder(n,d.sr,d.kbps),out=[],B=1152,I=d.ch.map(c=>{const s=new Int16Array(c.length);for(let i=0;i<c.length;i++)s[i]=Math.max(-1,Math.min(1,c[i]))*32767;return s});
+for(let i=0;i<I[0].length;i+=B){const r=n>1?enc.encodeBuffer(I[0].subarray(i,i+B),I[1].subarray(i,i+B)):enc.encodeBuffer(I[0].subarray(i,i+B));if(r.length)out.push(new Uint8Array(r));if(i%(B*200)===0)P(i/I[0].length)}
+const z=enc.flush();if(z.length)out.push(new Uint8Array(z));o=new Blob(out,{type:'audio/mpeg'})}
+postMessage({o},t)}catch(x){postMessage({err:String(x&&x.message||x)})}}`;
+  const u = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), w = new Worker(u);
+  w.onmessage = e => { if ('p' in e.data) return prog && prog(e.data.p); w.terminate(); URL.revokeObjectURL(u); e.data.err ? no(Error(e.data.err)) : ok(e.data.o); };
+  w.onerror = e => { w.terminate(); no(Error(e.message || 'worker')); };
+  w.postMessage({ cmd, d: data }, transfer);
+});
+const decode = ab => new Promise((ok, no) => { const c = new OfflineAudioContext(2, 1, SR); const p = c.decodeAudioData(ab.slice(0), ok, no); p && p.catch && p.catch(no); });
+const mkbuf = (chs, sr) => { const b = new AudioBuffer({ numberOfChannels: chs.length, length: Math.max(1, chs[0].length), sampleRate: sr }); chs.forEach((c, i) => b.copyToChannel(c, i)); return b; };
+const chan = (b, i) => b.getChannelData(Math.min(i, b.numberOfChannels - 1));
+const fname = (s, x) => (s.t + '-' + (s.a || '') + x).replace(/[\\/:*?"<>|#&'（）()]/g, ' ').trim();
+
+let dl = null; if (window.claude?.use) claude.use('downloads').then(d => dl = d).catch(() => {});
+async function saveFile(blob, name, text) {
+  if (dl) { try { await dl.save({ filename: name, data: blob }); toast('已交给手机保存'); } catch (e) { toast(e.code === 'declined' ? '已取消保存' : '这里存不了文件，请在 Safari 里打开'); } return; }
+  const f = new File([blob], name, { type: blob.type });
+  const touch = matchMedia('(pointer:coarse)').matches;
+  if (touch && navigator.canShare?.({ files: [f] })) { try { await navigator.share(text ? { files: [f], text } : { files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  toast('已下载 ' + name);
+}
+
+// ---------- 首页 ----------
+let filter = '能直接唱', mineIds = new Set();
+const vidOf = s => vids[s.id] || s.v;
+const canSing = s => s.synth || mineIds.has(s.id) || (!IN_CLAUDE && vidOf(s));
+function drawList() {
+  const q = $('q').value.trim().toLowerCase(), pool = IN_CLAUDE ? songs : songs.filter(canSing), names = IN_CLAUDE ? ['能直接唱', '全部', ...new Set(pool.map(s => s.a))] : ['全部', ...new Set(pool.map(s => s.a))]; if (!names.includes(filter)) filter = '全部';
+  $('chips').innerHTML = names.map(n => `<button aria-pressed="${n === filter}" data-f="${esc(n)}">${esc(n)}</button>`).join('');
+  const l = pool.filter(s => q ? (s.t + s.a).toLowerCase().includes(q) : filter === '全部' || (filter === '能直接唱' ? canSing(s) : s.a === filter));
+  $('list').innerHTML = l.map(s => `<button class="song" data-id="${esc(s.id)}"><span><b>${esc(s.t)}</b><small>${esc(s.a)}${mineIds.has(s.id) ? '，有原唱对比' : ''}</small></span>${canSing(s) ? '<i>唱</i>' : '<i class="no">选伴奏</i>'}</button>`).join('') || `<p>曲库里没有“${esc(q)}”。</p><button class="btn" id="addq">按这个歌名添加</button>`;
+}
+$('q').oninput = drawList;
+$('chips').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { filter = b.dataset.f; $('q').value = ''; const x = $('chips').scrollLeft; drawList(); $('chips').scrollLeft = x; } };
+$('list').onclick = e => { const b = e.target.closest('[data-id]'); if (b) { const s = songs.find(s => s.id === b.dataset.id); openSong(s); if (canSing(s)) start(); } if (e.target.id === 'addq') { const t = $('q').value.trim(); openSong({ id: '自选-' + t, t, a: '自选', custom: 1 }); } };
+$('duet').onclick = () => openSong(songs[0], '男声', 'yt');
+function tab(n) { document.querySelectorAll('nav button').forEach(b => { const on = b.dataset.tab === n; b.setAttribute('aria-selected', on); $(b.dataset.tab).hidden = !on; }); }
+document.querySelector('nav').onclick = e => e.target.dataset.tab && tab(e.target.dataset.tab);
+const urls = new Set();
+async function drawMine() {
+  const m = await store.all('songs'); mineIds = new Set(m.map(s => s.id));
+  $('mylist').innerHTML = m.map(s => `<div class="row" style="flex-wrap:nowrap"><button class="song" data-id="${esc(s.id)}"><span><b>${esc(s.t)}</b><small>${esc(s.a)}，${{ orig: '自动去人声', inst: '纯伴奏', pair: '伴奏 + 原唱' }[s.kind]}${s.lrc ? '，有歌词' : ''}</small></span><i>唱</i></button><button class="btn" data-del="${esc(s.id)}">删除</button></div>`).join('') || '<p class="dim">还没有导入的歌。</p>';
+  const r = await store.all('recs');
+  $('reclist').innerHTML = r.map(x => `<div class="rec"><div class="row" style="flex-wrap:nowrap"><strong>${x.duet ? '合' : x.score ?? '–'}</strong><span class="g"><b>${esc(x.t)}</b><br><small>${esc(x.a)}${x.role && x.role !== '独唱' ? '，' + esc(x.role) : ''}，${new Date(x.at).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</small></span></div><div class="row">${x.pending ? `<button class="btn pri g" data-play="${x.id}">生成录音</button>` : `<button class="btn g" data-play="${x.id}">播放</button><button class="btn g" data-save="${x.id}">保存</button>`}${x.stem ? `<button class="btn g" data-duet="${x.id}">合唱</button>` : ''}<button class="btn g" data-rm="${x.id}">删除</button></div></div>`).join('') || '<p class="dim">唱完的录音会留在这里。</p>';
+  drawList();
+}
+$('mylist').onclick = async e => { const b = e.target.closest('[data-id]'), d = e.target.dataset.del; if (d) { ask('删除这首导入的歌？', '录音不受影响。', '删除', async () => { await store.del('songs', d); drawMine(); }); } else if (b) { const m = mem.songs.get(b.dataset.id); openSong(songs.find(s => s.id === m.id) || { id: m.id, t: m.t, a: m.a, custom: 1 }, null, 'file'); start(); } };
+const ask = (h, p, y, f) => { sheet(`<h2>${esc(h)}</h2><p>${esc(p)}</p><button class="btn pri" id="yes">${esc(y)}</button><button class="btn" data-close>取消</button>`); $('yes').onclick = () => { $('sheet').hidden = true; f(); }; };
+$('reclist').onclick = e => { const d = e.target.dataset; const x = mem.recs.get(d.play || d.save || d.duet || d.rm); if (!x) return; if (d.rm) ask('删除这条录音？', '删了就找不回来了。', '删除', async () => { await store.del('recs', x.id); drawMine(); }); else if (d.save) saveFile(new Blob([x.mix], { type: x.type }), fname(x, '.' + x.ext)); else showSaved(x, !!d.duet); };
+
+// ---------- 导入 ----------
+let impFor = null;
+$('imp').onclick = () => { impFor = null; $('file').click(); }; $('imp2').onclick = () => { impFor = cur; $('file').click(); };
+$('file').onchange = async e => {
+  const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return;
+  const lf = fs.find(f => /\.(lrc|txt)$/i.test(f.name)), au = fs.filter(f => f !== lf);
+  if (!au.length) return toast('还需要选一个音频文件');
+  const base = au[0].name.replace(/\.[^.]+$/, ''), sp = base.split(/\s*[-–_]\s*/), s = impFor || { t: sp[1] || sp[0], a: sp[1] ? sp[0] : '我的导入' };
+  const isV = f => /vocal|人声|原唱|干声/i.test(f.name) && !/no.?vocal|去人声|伴奏/i.test(f.name), pair = au.length > 1;
+  sheet(`<h2>导入歌曲</h2><input type="text" id="nt" aria-label="歌名" placeholder="歌名" value="${esc(s.t)}"><input type="text" id="na" aria-label="歌手" placeholder="歌手" value="${esc(s.a)}">${pair ? '<button class="btn pri" data-kind="pair">伴奏 + 人声两个文件，开始导入</button>' : '<button class="btn pri" data-kind="orig">这是原唱，自动去人声</button><button class="btn" data-kind="inst">这已经是伴奏</button>'}<button class="btn" data-close>取消</button>`);
+  $('sheet').querySelectorAll('[data-kind]').forEach(b => b.onclick = async () => {
+    const t = $('nt').value.trim() || '未命名', a = $('na').value.trim() || '我的导入', kind = b.dataset.kind; b.disabled = true; b.textContent = '正在读取…';
+    let list = au; if (pair) { const v = au.find(isV) || au[1]; list = [au.find(f => f !== v), v]; }
+    try {
+      const files = await Promise.all(list.map(f => f.arrayBuffer())); await decode(files[0]);
+      let lrc = ''; if (lf) { const buf = await lf.arrayBuffer(); lrc = new TextDecoder('utf-8').decode(buf); if (lrc.includes('\ufffd')) lrc = new TextDecoder('gb18030').decode(buf); }
+      const hit = impFor || songs.find(x => x.t === t && x.a === a), id = hit ? hit.id : 'my-' + Date.now();
+      await store.put('songs', { id, t, a, kind, files, lrc, at: Date.now() }); navigator.storage?.persist?.();
+      $('sheet').hidden = true; await drawMine(); prepped = null; openSong(hit || { id, t, a, custom: 1 }, null, 'file');
+    } catch { $('sheet').hidden = true; toast('这个文件手机解不开。换成 mp3、m4a 或 wav 再试'); }
+  });
+};
+
+// ---------- 打开一首歌 ----------
+let cur, mode, role = '独唱', key = 0, prepped = null, prepTok = 0, invited = false;
+const page = p => { ['home', 'sing', 'res'].forEach(x => $(x).hidden = x !== p); scrollTo(0, 0); };
+const say = m => { $('msg').hidden = !m; $('msg').textContent = m || ''; };
+function openSong(s, r, m) {
+  cur = s; role = r || '独唱'; partner = null; key = 0; prepTok++; $('au').pause();
+  mode = s.synth ? 'synth' : m === 'yt' ? 'yt' : mineIds.has(s.id) ? 'file' : 'yt'; const both = mineIds.has(s.id) && vidOf(s) && !IN_CLAUDE && !s.synth; $('srcs').hidden = !both; $('srcs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode));
+  page('sing'); $('ready').hidden = false; $('live').hidden = true; say('');
+  $('st').textContent = s.t; $('sa').textContent = s.a; roles();
+  $('keyrow').hidden = mode === 'yt'; $('key').textContent = '原调'; $('swap').hidden = !!s.synth || (invited && role !== '独唱'); $('swap').open = false;
+  $('find').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(s.a.replace('自选', '') + ' ' + s.t + ' 伴奏 KTV'); $('url').value = '';
+  drawAlts(); stopYT(); $('lyr').innerHTML = `<b>${esc(s.t)}</b>${esc(s.a)}`; resetTrace(null); $('go').disabled = false; $('go').textContent = '开始唱';
+  if (mode === 'yt') {
+    if (IN_CLAUDE) { $('go').disabled = true; $('swap').open = true; say('Claude 里的预览版放不了 YouTube 伴奏。请用网页版，或者导入音频文件来唱。'); }
+    else if (!vidOf(s)) { $('go').disabled = true; $('swap').open = true; say('这首还没配伴奏。找到一个 YouTube 伴奏视频，把链接贴进来就能唱，之后会记住。'); }
+    else ytP = loadYT(vidOf(s));
+  }
+}
+$('srcs').onclick = e => { if (e.target.dataset.m) openSong(cur, e.target.dataset.m === 'yt' ? role : null, e.target.dataset.m); };
+function drawAlts() { const a = ALT[cur.id] || []; $('alts').hidden = !a.length; $('alts').innerHTML = a.map(([n, v]) => `<button aria-pressed="${v === vidOf(cur)}" data-v="${v}">${n}</button>`).join(''); }
+$('alts').onclick = e => { const v = e.target.dataset.v; if (v) setVid(v); };
+function setVid(v) { vids[cur.id] = v; ls.set('ks.vids', vids); if (cur.custom && !songs.find(s => s.id === cur.id)) songs.push(cur), ls.set('ks.custom', [...ls.get('ks.custom', []), { id: cur.id, t: cur.t, a: cur.a, custom: 1 }]); openSong(cur, role, 'yt'); }
+(ls.get('ks.custom', [])).forEach(s => songs.push(s));
+const ytid = u => (u.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/) || u.match(/^([\w-]{11})$/) || [])[1];
+$('use').onclick = () => { const v = ytid($('url').value.trim()); v ? setVid(v) : toast('没认出这个链接，请复制 YouTube 视频的链接'); };
+function tips() { $('tip').textContent = mode === 'yt' ? role === '独唱' ? '请戴耳机，录到的是干净人声。外放也能唱，伴奏会一起录进去，但分数就不准了。' : '合唱请一定戴耳机，否则对方那边会听到两层伴奏。' : mode === 'synth' ? '有准确旋律谱，跟着粉色音条唱。适合先试麦克风和打分。' : ''; }
+function roles() { $('part').hidden = mode !== 'yt'; tips(); $('roles').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === role)); $('invite').hidden = mode !== 'yt' || role === '独唱' || IN_CLAUDE; $('ph').textContent = invited ? '邀请你合唱，你唱这部分' : '你唱哪部分？'; }
+$('roles').onclick = e => { if (e.target.dataset.r) { role = e.target.dataset.r; roles(); } };
+$('keyrow').onclick = e => { const d = +e.target.dataset.k; if (d) { key = Math.max(-6, Math.min(6, key + d)); $('key').textContent = key ? (key > 0 ? '+' : '−') + Math.abs(key) : '原调'; } };
+const linkFor = r => { const u = new URL(location.href.split(/[?#]/)[0]); u.search = new URLSearchParams({ v: vidOf(cur), t: cur.t, a: cur.a, r }); return u.href; };
+async function invite() {
+  const other = role === '男声' ? '女声' : '男声', url = linkFor(other), text = `来和我合唱《${cur.t}》，你唱${other}。戴上耳机点开就能录：`;
+  if (navigator.share) { try { return await navigator.share({ title: '合唱 ' + cur.t, text, url }); } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(text + ' ' + url); toast('邀请链接已复制，发给对方就行'); } catch { sheet(`<h2>邀请链接</h2><input type="text" readonly value="${esc(url)}"><button class="btn" data-close>好</button>`); }
+}
+$('invite').onclick = () => invite();
+document.querySelectorAll('[data-home]').forEach(b => b.onclick = () => { const go = () => { prepTok++; teardown(); stopLive(); stopYT(); $('au').pause(); page('home'); drawMine(); }; if (S && S.on) { pauseSing(true); ask('不唱了？', '这一遍不会保存。', '退出', go); } else go(); });
+
+// ---------- YouTube 官方播放器 ----------
+let yt = null, ytReady = false, apiP, ytP = null;
+const api = () => apiP ||= new Promise((ok, no) => { if (window.YT?.Player) return ok(); const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; window.onYouTubeIframeAPIReady = ok; s.onerror = () => { apiP = null; no(); }; document.head.append(s); setTimeout(() => { if (!window.YT?.Player) { apiP = null; no(); } }, 10000); });
+async function loadYT(v) {
+  const tok = prepTok; $('lyr').innerHTML = '正在载入伴奏…';
+  try { await api(); } catch { if (tok === prepTok) { say('连不上 YouTube。检查网络后重新点进来，或者导入音频文件。'); $('lyr').textContent = ''; } return false; }
+  if (tok !== prepTok) return false; stopYT();
+  const d = document.createElement('div'); $('yt').append(d); let ok; const rdy = new Promise(r => ok = r); setTimeout(() => ok(false), 12000);
+  yt = new YT.Player(d, { videoId: v, width: '100%', height: '100%', playerVars: { playsinline: 1, rel: 0, origin: location.origin }, events: {
+    onReady: () => { if (tok !== prepTok) return; ytReady = true; $('lyr').textContent = ''; ok(true); },
+    onStateChange: e => onYT(e.data),
+    onError: () => { if (tok !== prepTok) return; teardown(); $('live').hidden = true; $('ready').hidden = false; $('go').disabled = true; $('swap').open = true; say('这个视频不让在别处播放，或者已经下架。请在下面换一个伴奏。'); ok(false); } } });
+  return rdy;
+}
+function stopYT() { ytReady = false; try { yt && yt.destroy(); } catch {} yt = null; $('yt').innerHTML = ''; }
+let watching = null;
+function onYT(st) {
+  if (watching) return watching(st);
+  if (!S || S.mode !== 'yt' || !S.on) { if (st === 1 && !S) { yt.pauseVideo(); yt.seekTo(0, true); say('先点下面的“开始唱”，才会录音。'); } return; }
+  if (st === 1) { if (S.ctx.state !== 'running') S.ctx.resume().catch(() => {}); S.play = true; watchCtx(); S.seg = null; hint(''); $('pause').textContent = '暂停'; }
+  else { if (st === 0 && S.on && S.play) { S.play = false; return finish(); } S.play = false; if (st === 2) $('pause').textContent = '继续'; }
+}
+
+// 视频在放但录音引擎没醒：停下来说清楚，不能让人白唱
+function watchCtx() { const s = S; clearTimeout(s.wd); s.wd = setTimeout(() => { if (S === s && s.on && s.play && s.ctx.state !== 'running') { yt.pauseVideo(); hint('录音被系统打断了，点“继续”接着唱'); } }, 1500); }
+// ---------- 准备伴奏 ----------
+const mtof = m => 440 * 2 ** ((m - 69) / 12);
+async function prep(prog) {
+  const id = cur.id + '|' + key; if (prepped?.id === id) return prepped;
+  let P;
+  if (mode === 'synth') P = await synth(cur, key);
+  else {
+    const m = mem.songs.get(cur.id), a = await decode(m.files[0]); let L = chan(a, 0).slice(), R = chan(a, 1).slice(), V = null, ref = null, mono = false;
+    if (m.kind === 'orig') { prog('正在分离人声'); const o = await work('sep', { L, R, track: 1 }, [L.buffer, R.buffer], p => prog('正在分离人声 ' + Math.round(p * 100) + '%')); L = o.L; R = o.R; V = o.V; ref = o.ref; mono = o.mono; }
+    if (m.kind === 'pair') { prog('正在分析原唱'); const b = await decode(m.files[1]); V = chan(b, 0).slice(); const v = chan(b, 1); for (let i = 0; i < V.length; i++) V[i] = (V[i] + v[i]) / 2; ref = (await work('track', { x: V, sr: SR, c: .82, f: .004 })).p; }
+    if (key) { prog('正在变调'); const n = Math.max(L.length, V ? V.length : 0); [L, R] = await work('shift', { ch: [L, R], k: key }); if (V) [V] = await work('shift', { ch: [V], k: key }); if (ref) ref = ref.map(x => x ? x + key : 0); }
+    P = { buf: mkbuf([L, R], SR), voc: V && mkbuf([V], SR), ref, loose: m.kind === 'orig', mono, lrc: parseLrc(m.lrc) };
+  }
+  P.id = id; P.dur = P.buf.duration; return prepped = P;
+}
+function parseLrc(t) { const o = []; let off = 0; (t || '').split(/\r?\n/).forEach(l => { const f = l.match(/^\[offset:\s*([+-]?\d+)/i); if (f) off = +f[1] / 1000; const s = l.replace(/\[[^\]]*\]|<[^>]*>/g, '').trim(); for (const m of l.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)) if (s) o.push([+m[1] * 60 + +m[2].replace(':', '.') - off, s]); }); return o.sort((a, b) => a[0] - b[0]); }
+async function synth(w, k) {
+  const b = 60 / w.bpm, deg = [0, 2, 4, 5, 7, 9, 11], root = w.root + k, notes = []; let t = 4 * b;
+  w.n.split(' ').forEach(x => { const m = x.match(/^(\d)([\^_]?)(?:(\/)|:([\d.]+))?$/), d = (m[3] ? .5 : +(m[4] || 1)) * b; notes.push([t, d, root + deg[m[1] - 1] + (m[2] === '^' ? 12 : m[2] === '_' ? -12 : 0)]); t += d; });
+  const dur = t + 1.5, c = new OfflineAudioContext(2, Math.ceil(dur * SR), SR), out = c.createDynamicsCompressor(); out.connect(c.destination);
+  const tone = (dst, type, f, at, len, g, pan) => { const o = c.createOscillator(), a = c.createGain(), l = c.createBiquadFilter(), p = c.createStereoPanner(); o.type = type; o.frequency.value = f; l.frequency.value = Math.min(6000, f * 5); p.pan.value = pan; a.gain.setValueAtTime(0, at); a.gain.linearRampToValueAtTime(g, at + .012); a.gain.exponentialRampToValueAtTime(g * .25, at + len * .8); a.gain.linearRampToValueAtTime(0, at + len); o.connect(l).connect(a).connect(p).connect(dst); o.start(at); o.stop(at + len + .02); };
+  for (let i = 0; i < 4; i++) tone(out, 'triangle', i ? 1000 : 1500, i * b, .06, .25, 0);
+  w.c.split(' ').forEach((x, i) => { const at = 4 * b + i * 2 * b, r = root - 12 + { 1: 0, 4: 5, 5: 7 }[x]; tone(out, 'triangle', mtof(r - 12), at, 1.9 * b, .3, 0); [0, 4, 7, 4].forEach((q, j) => { tone(out, 'triangle', mtof(r + q), at + j * b / 2, 1.2 * b, .13, -.4); tone(out, 'sine', mtof(r + q + 12), at + j * b / 2, .9 * b, .07, .4); }); });
+  const V = new OfflineAudioContext(1, Math.ceil(dur * SR), SR), cc = c; const vg = (type, f, at, len) => { const o = V.createOscillator(), a = V.createGain(); o.type = type; o.frequency.value = f; a.gain.setValueAtTime(0, at); a.gain.linearRampToValueAtTime(.25, at + .02); a.gain.setValueAtTime(.2, at + len * .85); a.gain.linearRampToValueAtTime(0, at + len * .97); o.connect(a).connect(V.destination); o.start(at); o.stop(at + len); };
+  notes.forEach(([a, d, m]) => vg('triangle', mtof(m), a, d));
+  const [buf, voc] = await Promise.all([c.startRendering(), V.startRendering()]), ref = new Float32Array(Math.floor(dur / HOP_T));
+  notes.forEach(([a, d, m]) => { for (let i = Math.ceil(a / HOP_T); i < (a + d * .93) / HOP_T; i++) ref[i] = m; });
+  return { buf, voc, ref, loose: false, lrc: [] };
+}
+
+// ---------- 演唱 ----------
+let S = null, trace = [], ref = null, raf = 0;
+const hint = m => $('hint').textContent = m;
+function resetTrace(r) { trace = []; ref = r; draw(0); }
+const WL = `registerProcessor('cap',class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(2048);this.n=0}process(i){const x=i[0][0];if(!this.n)this.f=currentFrame;if(x)this.b.set(x,this.n);else this.b.fill(0,this.n,this.n+128);this.n+=128;if(this.n>=2048){this.port.postMessage({f:this.f,d:this.b},[this.b.buffer]);this.b=new Float32Array(2048);this.n=0}return true}})`;
+async function start() {
+  $('go').disabled = true; say(''); const tok = prepTok; let stream, P = null;
+  const fail = m => { teardown(); if (tok !== prepTok) return; $('go').disabled = false; $('go').textContent = '开始唱'; $('live').hidden = true; $('ready').hidden = false; say(m); };
+  if (!navigator.mediaDevices?.getUserMedia) return fail(/MicroMessenger/i.test(navigator.userAgent) ? '微信里用不了麦克风。点右上角“…”，选“在浏览器打开”。' : '这里用不了麦克风。请用 Safari 打开这个页面。');
+  $('go').textContent = '等麦克风授权…'; try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch {}
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } }); }
+  catch (e) { return fail(e.name === 'NotFoundError' ? '没找到麦克风。插好耳机再试。' : IN_CLAUDE ? '麦克风没开。Claude app 里用不了麦克风，请在 Safari 里打开这个页面，并允许使用麦克风。' : e.name === 'NotAllowedError' ? '麦克风没有授权。在 Safari 地址栏的页面设置里允许麦克风，再点开始。' : '麦克风暂时打不开，可能被别的 app 占用。关掉它再点一次开始。'); }
+  if (tok !== prepTok) return stream.getTracks().forEach(t => t.stop());
+  const ctx = new (window.AudioContext || webkitAudioContext)({ latencyHint: 'interactive' });
+  S = { ctx, stream, mode, chunks: [], segs: [], on: false, play: false, sr: ctx.sampleRate, tok };
+  try {
+    if (mode === 'yt') { $('go').textContent = '正在载入伴奏…'; const ok = await ytP; if (tok !== prepTok || !S) return; if (!ok) return fail($('msg').textContent || '伴奏视频没载入，检查网络后再点一次。'); }
+    else { P = await prep(m => $('go').textContent = m); if (tok !== prepTok || !S) return; }
+    const mic = ctx.createMediaStreamSource(stream), an = ctx.createAnalyser(), mon = ctx.createGain(), sink = ctx.createGain(); an.fftSize = 4096; sink.gain.value = 0; mon.gain.value = $('mon').value / 100;
+    mic.connect(an); mic.connect(mon).connect(ctx.destination); sink.connect(ctx.destination);
+    const got = (f, d) => { if (S && S.on && (S.mode !== 'yt' || S.play)) take(f, d); };
+    let node; try { const u = URL.createObjectURL(new Blob([WL], { type: 'text/javascript' })); await ctx.audioWorklet.addModule(u); node = new AudioWorkletNode(ctx, 'cap'); node.port.onmessage = e => got(e.data.f, e.data.d); }
+    catch { node = ctx.createScriptProcessor(4096, 1, 1); node.onaudioprocess = e => got(Math.round(ctx.currentTime * ctx.sampleRate) - 4096, e.inputBuffer.getChannelData(0).slice()); }
+    if (tok !== prepTok || !S) return; mic.connect(node); node.connect(sink); await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 800))]);
+    Object.assign(S, { an, mon, node, P });
+  } catch (e) { return fail('伴奏没准备好：' + (e.message === 'worker' ? '浏览器太旧' : '文件可能损坏') + '。换一个文件再试。'); }
+  $('ready').hidden = true; $('live').hidden = false; $('sc').textContent = '–'; $('pause').textContent = '暂停'; $('gv').hidden = !P?.voc; $('sc').hidden = !P?.ref; $('gv').firstElementChild.textContent = mode === 'synth' ? '旋律带唱' : '原唱带唱';
+  if (P?.voc && mode === 'synth' && !+$('guide').value) $('guide').value = 40;
+  resetTrace(P?.ref || null);
+  const lab = stream.getAudioTracks()[0]?.label || ''; S.bt = /airpods|bluetooth|蓝牙|buds/i.test(lab);
+  hint(S.bt ? '正在用蓝牙麦克风，音质会差一些。有线耳机更好。' : P?.mono ? '这个音频是单声道，去不掉人声。换立体声的会更好。' : '');
+  S.on = true; S.t0 = performance.now(); S.live = []; quiet = S.t0;
+  ctx.onstatechange = () => { if (!S || S.ctx !== ctx || !S.on || ctx.state === 'running') return; if (S.mode === 'yt') { if (S.play) watchCtx(); } else { $('pause').textContent = '继续'; if (!S.paused) hint('声音被系统打断了，点“继续”'); } };
+  const trk = stream.getAudioTracks()[0]; if (trk) { trk.onended = () => { if (S?.stream === stream && S.on) { toast('麦克风断开了（耳机拔掉了？），前面唱的已保存'); finish(); } }; trk.onmute = () => S?.stream === stream && S.on && hint('麦克风被系统静音了'); trk.onunmute = () => S?.stream === stream && hint(''); }
+  if (mode === 'yt') { yt.seekTo(0, true); yt.playVideo(); setTimeout(() => { if (S && S.on && !S.play && S.tok === tok) hint('点一下视频上的播放键，开始放伴奏'); }, 1500); }
+  else {
+    const g = ctx.createGain(), gg = ctx.createGain(), src = ctx.createBufferSource(); src.buffer = P.buf; src.connect(g).connect(ctx.destination); g.gain.value = .85; gg.gain.value = $('guide').value / 100; S.gg = gg;
+    S.at = ctx.currentTime + .25; src.start(S.at); if (P.voc) { const v = ctx.createBufferSource(); v.buffer = P.voc; v.connect(gg).connect(ctx.destination); v.start(S.at); S.v = v; }
+    S.src = src; src.onended = () => S && S.src === src && S.on && finish();
+    if (ctx.state !== 'running') { $('pause').textContent = '继续'; hint('点“继续”开始放伴奏'); }
+  }
+  try { S.lock = await navigator.wakeLock?.request('screen'); } catch {}
+  cancelAnimationFrame(raf); loop();
+}
+// 每段录音对应到歌曲时间；YouTube 用播放器时间持续校准，广告、缓冲、暂停都会另起一段
+function take(f, d) {
+  const i16 = new Int16Array(d.length); for (let i = 0; i < d.length; i++) i16[i] = Math.max(-1, Math.min(1, d[i])) * 32767;
+  if (S.mode !== 'yt') { S.chunks.push([f, i16, null]); return; }
+  let vt; try { vt = yt.getCurrentTime(); } catch { return; }
+  const now = S.ctx.currentTime, off = vt - now;
+  if (!S.seg || Math.abs(off - S.seg.off) > .7) { S.seg = { off, all: [] }; S.segs.push(S.seg); }
+  S.seg.all.push(off); if (S.seg.all.length < 60 || S.seg.all.length % 20 === 0) { const a = S.seg.all.slice(-400).sort((x, y) => x - y); S.seg.off = a[Math.floor(a.length * .85)]; }
+  S.chunks.push([f, i16, S.seg]);
+}
+const elapsed = () => !S ? 0 : S.mode === 'yt' ? (() => { try { return yt.getCurrentTime() || 0; } catch { return 0; } })() : Math.max(0, S.ctx.currentTime - S.at);
+const NOTE = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+let lastA = 0, buf4 = new Float32Array(4096), quiet = 0;
+function loop() {
+  if (!S || !S.on) return; raf = requestAnimationFrame(loop);
+  const t = elapsed(), dur = S.mode === 'yt' ? (yt?.getDuration?.() || 0) : S.P.dur; $('clk').textContent = mmss(t) + ' / ' + mmss(dur);
+  const now = performance.now();
+  if (now - lastA > 45 && (S.mode !== 'yt' || S.play) && S.ctx.state === 'running') {
+    lastA = now; S.an.getFloatTimeDomainData(buf4); const y = resampleTo(buf4, S.sr, 11025), o = pitchAt(y, Math.max(0, y.length - 940), Math.min(940, y.length), 11025, 75, 1000);
+    $('lv').firstChild.style.width = Math.min(100, Math.sqrt(o[2]) * 180) + '%';
+    let m = o[1] > .82 && o[2] > .006 ? o[0] : 0; const lat = S.lat ?? .1, tm = t - lat;
+    if (m) { quiet = now; const i = Math.round((tm + .04) / HOP_T), r = ref && (ref[i] || ref[i - 1] || ref[i + 1]);
+      if (r) { const d = fold(m - r); m = r + d; const c = Math.abs(d) <= .5 ? 1 : Math.abs(d) >= 2 ? 0 : 1 - (Math.abs(d) - .5) / 1.5; S.live.push(c); if (!S.bt || now - S.t0 > 6000) hint(c > .8 ? '准' : d > 0 ? '偏高' : '偏低'); }
+      else if (!ref) hint(NOTE[Math.round(m) % 12] + (Math.round(m) / 12 - 1 | 0));
+      if (S.live.length > 8) $('sc').textContent = Math.round(100 * S.live.reduce((a, b) => a + b, 0) / S.live.length); }
+    else if (now - quiet > 12000 && o[2] < .002) hint('没听到你的声音，检查耳机麦克风');
+    trace.push([tm, m]); if (trace.length > 400) trace.shift();
+  }
+  const l = S.P?.lrc; if (l?.length) { let i = l.findIndex(x => x[0] > t + .2); i = (i < 0 ? l.length : i) - 1; if (i !== S.li) { S.li = i; $('lyr').innerHTML = `${esc(l[i - 1]?.[1] || '')}<b>${esc(l[i]?.[1] || '…')}</b>${esc(l[i + 1]?.[1] || '')}`; } }
+  draw(t);
+}
+let mid = 60;
+function draw(t) {
+  const c = $('cv'), w = c.clientWidth, h = c.clientHeight; if (!w) return; const dpr = Math.min(2, devicePixelRatio || 1); if (c.width !== w * dpr) { c.width = w * dpr; c.height = h * dpr; }
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  const span = 6, x0 = w * .35, X = s => x0 + (s - t) / span * w; let lo = 99, hi = 0;
+  if (ref) for (let i = Math.max(0, Math.floor((t - 2) / HOP_T)); i < (t + 4) / HOP_T; i++) if (ref[i]) { lo = Math.min(lo, ref[i]); hi = Math.max(hi, ref[i]); }
+  if (hi < 1) for (const [a, m] of trace) if (m && a > t - 3) { lo = Math.min(lo, m); hi = Math.max(hi, m); }
+  if (hi > 1) mid += ((lo + hi) / 2 - mid) * .06; const half = Math.max(9, (hi - lo) / 2 + 3), Y = m => h / 2 - (m - mid) / half * h / 2;
+  g.fillStyle = '#ffffff0d'; for (let m = Math.ceil(mid - half); m <= mid + half; m++) if ([0, 4, 7].includes((m % 12 + 12) % 12)) g.fillRect(0, Y(m) - .5, w, 1);
+  if (ref) { const u = HOP_T / span * w + .6; g.lineWidth = 10; g.lineCap = 'butt'; g.lineJoin = 'round'; g.strokeStyle = '#ff8d7e'; const i0 = Math.max(0, Math.floor((t - 2.4) / HOP_T)), i1 = (t + 4) / HOP_T; for (const past of [1, 0]) { g.globalAlpha = past ? .4 : .9; g.save(); g.beginPath(); past ? g.rect(0, 0, x0, h) : g.rect(x0, 0, w - x0, h); g.clip(); g.beginPath(); let on = 0; for (let i = i0; i < i1; i++) { if (!ref[i]) { on = 0; continue; } const x = X(i * HOP_T), y = Y(ref[i]); on && Math.abs(ref[i] - ref[i - 1]) < 1.5 ? g.lineTo(x + u, y) : (g.moveTo(x, y), g.lineTo(x + u, y)); on = 1; } g.stroke(); g.restore(); } g.globalAlpha = 1; }
+  g.strokeStyle = '#9df2cf'; g.lineWidth = 4; g.lineJoin = g.lineCap = 'round'; g.beginPath(); let p = 0, py = 0; for (const [a, m] of trace) { if (!m || a < t - 3) { p = 0; continue; } if (p && Math.abs(m - py) < 4) g.lineTo(X(a), Y(m)); else { g.moveTo(X(a), Y(m)); g.lineTo(X(a) + .1, Y(m)); } p = 1; py = m; } g.stroke();
+  g.fillStyle = '#fff1ec'; g.fillRect(x0, 0, 1.5, h);
+}
+$('go').onclick = () => { if (mode === 'yt' && !ytReady) ytP = loadYT(vidOf(cur)); start(); };
+$('guide').oninput = e => { if (S?.gg) S.gg.gain.value = e.target.value / 100; }; $('mon').oninput = e => { if (S?.mon) S.mon.gain.value = e.target.value / 100; };
+function pauseSing(force) { if (!S) return; if (S.mode === 'yt') { if (S.play || force) yt.pauseVideo(); else { S.ctx.resume().catch(() => {}); yt.playVideo(); } } else if (S.ctx.state === 'running') { S.paused = true; S.ctx.suspend(); $('pause').textContent = '继续'; hint('已暂停'); } else if (!force) { S.paused = false; S.ctx.resume(); $('pause').textContent = '暂停'; hint(''); } }
+$('pause').onclick = () => pauseSing(); document.addEventListener('visibilitychange', () => { if (document.hidden && S?.on) pauseSing(true); });
+$('again').onclick = () => { teardown(); $('live').hidden = true; $('ready').hidden = false; $('go').disabled = false; start(); };
+$('done').onclick = () => finish();
+function teardown() { if (!S) return; const s = S; S = null; s.on = false; clearTimeout(s.wd); cancelAnimationFrame(raf); try { s.src && (s.src.onended = null, s.src.stop()); s.v && s.v.stop(); } catch {} s.stream.getTracks().forEach(t => t.stop()); s.ctx.onstatechange = null; s.ctx.close().catch(() => {}); s.lock?.release?.().catch(() => {}); try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch {} }
+
+// ---------- 结算 ----------
+let T = null; // 当前这一遍
+let Q = Promise.resolve();
+const toI16 = x => { const o = new Int16Array(x.length); for (let i = 0; i < x.length; i++) o[i] = Math.max(-1, Math.min(1, x[i])) * 32767; return o; };
+async function finish() {
+  if (!S || !S.on) return; const s = S, song = cur, rl = s.mode === 'yt' ? role : '独唱', vid = s.mode === 'yt' ? vidOf(cur) : null, k = key; prepTok++;
+  const end = elapsed(), lat = Math.min(.35, (s.ctx.outputLatency || .02) + (s.ctx.baseLatency || .01) + .03) + (s.bt ? .15 : 0);
+  s.on = false; try { s.mode === 'yt' && yt.pauseVideo(); } catch {}
+  const dur = s.mode === 'yt' ? Math.max(end, 1) : Math.min(end, s.P.dur), voice = new Float32Array(Math.ceil((dur + .5) * s.sr));
+  for (const [f, d, seg] of s.chunks) { const o = Math.round(s.mode === 'yt' ? f + seg.off * s.sr : f - s.at * s.sr); for (let i = 0; i < d.length; i++) { const q = o + i; if (q >= 0 && q < voice.length) voice[q] = d[i] / 32767; } }
+  teardown(); T = OUT = null; partner = null;
+  if (dur < 5) { resPage(song, rl); $('rs').textContent = '–'; $('rg').textContent = '唱得太短'; $('rw').textContent = '至少唱 5 秒才能打分。'; $('mixd').hidden = true; $('retry').hidden = false; return; }
+  const t = { voice, sr: s.sr, lat, P: s.P, dur, song, role: rl, vid, id: 'r' + Date.now(), mode: s.mode };
+  // 原始人声先存下来，后面任何一步失败或关掉页面都不会丢
+  const raw = store.put('recs', { id: t.id, t: song.t, a: song.a, songId: song.id, role: rl, vid, at: +t.id.slice(1), score: null, pending: 1, pcm: toI16(voice).buffer, sr: s.sr, lat, dur, mode: s.mode, key: k }).then(() => navigator.storage?.persist?.()).catch(() => {});
+  await process(t, raw);
+}
+function resPage(song, rl) { page('res'); $('rt').textContent = song.t; $('ra').textContent = song.a + (rl && rl !== '独唱' ? '，' + rl : ''); $('rs').textContent = '…'; $('rg').textContent = '正在打分'; $('rw').textContent = ''; $('mets').innerHTML = ''; $('pw').hidden = $('au').hidden = $('dz').hidden = $('withv').hidden = $('mixer').hidden = true; stopLive(); $('au').pause(); $('save').disabled = true; $('ms').textContent = ''; $('dof').value = $('bof').value = 0; $('dol').textContent = $('bol').textContent = ''; $('dvol').value = 100; }
+async function process(t, raw) {
+  T = t; resPage(t.song, t.role); $('mixd').hidden = $('retry').hidden = false; $('mil').hidden = t.mode === 'yt'; $('mo').value = 0; $('mol').textContent = '';
+  try { const tk = await work('track', { x: t.voice, sr: t.sr, c: .85, f: .005 }); t.r = scoreTake(tk.p, t.P?.ref || null, Math.floor(t.dur / HOP_T), t.P?.loose, t.role !== '独唱', t.lat); if (t.r.hasRef && t.r.pitch > .5) t.lat = t.r.lag * HOP_T; if (T === t) showScore(t.r); }
+  catch { t.r = { silent: true, total: 0 }; if (T === t) { $('rs').textContent = '–'; $('rg').textContent = '这遍没能打分'; $('rw').textContent = '录音不受影响，正在生成。'; } }
+  await raw; return mixNow(t);
+}
+async function resume(x) {
+  const song = songs.find(s => s.id === x.songId) || { id: x.songId, t: x.t, a: x.a, custom: 1 }; let P = null; cur = song; role = x.role; key = x.key || 0; mode = x.mode; T = null; resPage(song, x.role); $('mixd').hidden = $('retry').hidden = true;
+  if (x.mode !== 'yt') try { P = await prep(m => $('rg').textContent = m); } catch {}
+  const pc = new Int16Array(x.pcm), v = new Float32Array(pc.length); for (let i = 0; i < v.length; i++) v[i] = pc[i] / 32767;
+  process({ voice: v, sr: x.sr, lat: x.lat, P, dur: x.dur, song, role: x.role, vid: x.vid, id: x.id, mode: x.mode });
+}
+const GR = [[95, '封神'], [88, '专业水准'], [78, '很稳'], [66, '不错'], [50, '有潜力'], [0, '多练几遍']];
+const nn = m => NOTE[Math.round(m) % 12] + (Math.floor(Math.round(m) / 12) - 1);
+function showScore(r) {
+  $('rs').textContent = r.silent ? '–' : r.total; $('rg').textContent = r.silent ? '没录到歌声' : GR.find(g => r.total >= g[0])[1];
+  $('rw').textContent = r.silent ? '检查耳机麦克风是否插好、有没有被捂住。' : r.hasRef ? (Math.abs(r.bias) < 12 ? '整体音高很正' : `整体偏${r.bias > 0 ? '高' : '低'} ${Math.abs(r.bias)} 音分`) + `，音域 ${nn(r.low)}–${nn(r.high)}` : `没有原唱可对比，按你自己的音准和稳定度算。音域 ${nn(r.low)}–${nn(r.high)}`;
+  $('mets').innerHTML = r.silent ? '' : [['音准', r.pitch], [r.hasRef ? '跟唱' : '投入', r.rhythm], ['稳定', r.stable]].map(([n, v]) => `<div class="met"><span>${n}</span><div><i style="width:${Math.round(v * 100)}%"></i></div><b>${Math.round(v * 100)}</b></div>`).join('');
+  $('pw').hidden = r.phrases.length < 2; const min = Math.min(...r.phrases.map(p => p.s));
+  $('phr').innerHTML = r.phrases.map(p => `<button data-t="${p.t}" aria-label="${mmss(p.t)}，${Math.round(p.s * 100)} 分"><i class="${p.s === min || p.s < .5 ? 'lo' : ''}" style="height:${Math.max(4, p.s * 100)}%"></i></button>`).join('');
+}
+$('phr').onclick = e => { const b = e.target.closest('button'); if (b && !$('au').hidden) { $('au').currentTime = Math.max(0, +b.dataset.t - .5); $('au').play().catch(() => {}); } };
+const rmsOf = x => { let s = 0, n = 0, mx = 0; for (let i = 0; i < x.length; i += 13) mx = Math.max(mx, Math.abs(x[i])); for (let i = 0; i < x.length; i += 13) if (Math.abs(x[i]) > mx * .03) { s += x[i] * x[i]; n++; } return n ? Math.sqrt(s / n) : 0; };
+// tracks: [{buf, off(秒), gain, pan, wet}]，bed: 伴奏 AudioBuffer
+async function render(tracks, bed, bedGain, dur, chs = 2, bedOff = 0) {
+  const c = new OfflineAudioContext(chs, Math.ceil(dur * SR), SR), lim = c.createDynamicsCompressor(); lim.threshold.value = -3; lim.ratio.value = 18; lim.attack.value = .002; lim.release.value = .12; lim.knee.value = 1; const mg = c.createGain(); mg.gain.value = .9; lim.connect(mg).connect(c.destination);
+  if (bed) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = bed; g.gain.value = bedGain; s.connect(g).connect(lim); bedOff >= 0 ? s.start(bedOff) : s.start(0, -bedOff); }
+  let rv = null; if (tracks.some(t => t.wet)) { rv = c.createConvolver(); const n = SR * 1.6 | 0, ir = new AudioBuffer({ numberOfChannels: 2, length: n, sampleRate: SR }); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let y = 0; for (let i = 600; i < n; i++) { const a = .25 + .5 * i / n; y = y * a + (Math.random() * 2 - 1) * (1 - a); d[i] = y * Math.exp(-5.5 * i / n); } } rv.buffer = ir; rv.connect(lim); }
+  for (const t of tracks) {
+    const s = c.createBufferSource(), hp = c.createBiquadFilter(), pr = c.createBiquadFilter(), co = c.createDynamicsCompressor(), g = c.createGain(), pre = c.createGain(); s.buffer = t.buf; pre.gain.value = t.norm; hp.type = 'highpass'; hp.frequency.value = 95; pr.type = 'peaking'; pr.frequency.value = 3200; pr.Q.value = .8; pr.gain.value = 2.5; co.threshold.value = -20; co.ratio.value = 3; co.attack.value = .008; co.release.value = .16; g.gain.value = t.gain;
+    s.connect(pre).connect(hp).connect(pr).connect(co).connect(g); let o = g; if (t.pan && chs > 1) { o = c.createStereoPanner(); o.pan.value = t.pan; g.connect(o); } o.connect(lim); if (t.wet) { const w = c.createGain(); w.gain.value = t.wet; g.connect(w).connect(rv); }
+    t.off >= 0 ? s.start(t.off) : s.start(0, -t.off);
+  }
+  return c.startRendering();
+}
+const MP3 = ['https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js', 'https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js'];
+if (!IN_CLAUDE) MP3.unshift(new URL('lame.min.js', location.href.split(/[?#]/)[0]).href);
+async function encode(b, kbps, prog) {
+  const ch = []; for (let i = 0; i < b.numberOfChannels; i++) ch.push(b.getChannelData(i));
+  try { return { blob: await work('mp3', { ch, sr: b.sampleRate, kbps, urls: MP3 }, [], prog), ext: 'mp3' }; }
+  catch { const n = b.length, k = ch.length, v = new DataView(new ArrayBuffer(44 + n * k * 2)), w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0))); w(0, 'RIFF'); v.setUint32(4, 36 + n * k * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, k, true); v.setUint32(24, b.sampleRate, true); v.setUint32(28, b.sampleRate * k * 2, true); v.setUint16(32, k * 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * k * 2, true); for (let i = 0, o = 44; i < n; i++) for (let c = 0; c < k; c++, o += 2) v.setInt16(o, Math.max(-1, Math.min(1, ch[c][i])) * 32767, true); return { blob: new Blob([v], { type: 'audio/wav' }), ext: 'wav' }; }
+}
+let OUT = null, auURL;
+const u32 = b => { const v = b.getChannelData(0), w = b.numberOfChannels > 1 ? b.getChannelData(1) : v, n = v.length, o = new DataView(new ArrayBuffer(44 + n * 4)), W = (p, s) => [...s].forEach((c, i) => o.setUint8(p + i, c.charCodeAt(0))); W(0, 'RIFF'); o.setUint32(4, 36 + n * 4, true); W(8, 'WAVEfmt '); o.setUint32(16, 16, true); o.setUint16(20, 1, true); o.setUint16(22, 2, true); o.setUint32(24, b.sampleRate, true); o.setUint32(28, b.sampleRate * 4, true); o.setUint16(32, 4, true); o.setUint16(34, 16, true); W(36, 'data'); o.setUint32(40, n * 4, true); const p = new Int16Array(o.buffer, 44); for (let i = 0; i < n; i++) { p[2 * i] = Math.max(-1, Math.min(1, v[i])) * 32767; p[2 * i + 1] = Math.max(-1, Math.min(1, w[i])) * 32767; } return new Blob([o], { type: 'audio/wav' }); };
+const listen = blob => { auURL && URL.revokeObjectURL(auURL); auURL = URL.createObjectURL(blob); $('au').src = auURL; $('au').hidden = false; };
+function setOut(blob, ext, song, keep) { OUT = { blob, ext, song }; if (!keep) listen(blob); $('save').disabled = false; }
+// 每一遍排队混音，后唱的不会顶掉先唱的
+function mixNow(t) {
+  const o = { mo: +$('mo').value, mi: +$('mi').value, mv: +$('mv').value, mr: +$('mr').value }, me = () => T === t; if (me()) { $('save').disabled = true; $('ms').textContent = '正在混音…'; }
+  return Q = Q.then(async () => {
+    try {
+      const vb = mkbuf([t.voice], t.sr), vr = rmsOf(t.voice) || .1, off = -t.lat + o.mo / 1000, norm = Math.min(14, .14 / vr);
+      const bedG = t.P ? .1 / Math.max(.02, rmsOf(chan(t.P.buf, 0))) * o.mi / 100 : 0;
+      const mix = await render([{ buf: vb, off, norm, gain: 1.15 * o.mv / 100, wet: o.mr / 100 * 1.1 }], t.P?.buf, Math.min(1.4, bedG), t.dur);
+      if (me()) { listen(u32(mix)); $('ms').textContent = '可以先听，正在生成 MP3…'; }
+      const stemP = t.vid ? render([{ buf: vb, off, norm, gain: 1, wet: 0 }], null, 0, t.dur, 1).then(d => encode(d, 112)) : null;
+      const [e, stem] = await Promise.all([encode(mix, 192, p => { if (me()) $('ms').textContent = '可以先听，正在生成 MP3 ' + Math.round(p * 100) + '%'; }), stemP]);
+      const rec = { id: t.id, t: t.song.t, a: t.song.a, songId: t.song.id, role: t.role, score: t.r.silent ? null : t.r.total, at: +t.id.slice(1), mix: await e.blob.arrayBuffer(), type: e.blob.type, ext: e.ext, vid: t.vid, mode: t.mode, stem: stem && await stem.blob.arrayBuffer(), sext: stem?.ext };
+      const ok = await store.put('recs', rec); t.rec = rec; if (!me()) return;
+      setOut(e.blob, e.ext, t.song, true); $('ms').textContent = (ok ? '已存进 app 的“录音”。' : '') + (t.vid ? '戴耳机唱的话，录音里只有你的声音。' : ''); $('withv').hidden = !t.vid; duetZone(rec);
+    } catch (x) { if (me()) { $('ms').textContent = '混音没成功，可能是手机内存不够。人声已保存在“录音”里，关掉其他页面后可以重新生成。'; $('mixd').open = true; } }
+  });
+}
+$('remix').onclick = () => T?.voice && mixNow(T); $('mo').oninput = e => $('mol').textContent = e.target.value + 'ms';
+$('save').onclick = () => OUT && saveFile(OUT.blob, fname(OUT.song, '.' + OUT.ext));
+$('retry').onclick = () => { openSong(cur, role, T?.vid ? 'yt' : mineIds.has(cur.id) ? 'file' : null); if (cur.synth || mode === 'file' || (mode === 'yt' && vidOf(cur) && !IN_CLAUDE)) start(); };
+function duetZone(x) { $('dz').hidden = !x.stem; $('mixer').hidden = !partner; $('inv2').hidden = !x.stem || IN_CLAUDE; }
+function showSaved(x, duet) {
+  if (x.pending) return resume(x);
+  cur = songs.find(s => s.id === x.songId) || songs.find(s => s.id === x.a + '-' + x.t) || { id: x.songId || x.a + '-' + x.t, t: x.t, a: x.a, custom: 1 }; if (x.vid && vidOf(cur) !== x.vid) cur = Object.assign({}, cur, { v: x.vid });
+  role = x.role || '独唱'; T = { rec: x, vid: x.vid }; partner = null; resPage({ t: x.t, a: x.a }, x.role); $('rs').textContent = x.duet ? '合' : x.score ?? '–'; $('rg').textContent = x.duet ? '合唱' : x.score == null ? '没有分数' : GR.find(g => x.score >= g[0])[1]; $('rw').textContent = new Date(x.at).toLocaleString('zh-CN'); $('mixd').hidden = true; $('retry').hidden = !!x.duet; setOut(new Blob([x.mix], { type: x.type }), x.ext, x); $('withv').hidden = !x.vid || IN_CLAUDE; duetZone(x); if (duet) $('dz').scrollIntoView(); else $('au').play().catch(() => {});
+}
+
+// ---------- 合唱 ----------
+$('sendstem').onclick = () => { const x = T?.rec; if (!x?.stem) return; const o = x.role === '男声' ? '女声' : x.role === '女声' ? '男声' : '另一半'; saveFile(new Blob([x.stem], { type: x.sext === 'wav' ? 'audio/wav' : 'audio/mpeg' }), `${fname({ t: x.t, a: x.role || '人声' }, '')}-合唱分轨-${x.vid}.${x.sext}`, `《${x.t}》我唱的${x.role || ''}。你录好${o}后，在结果页点“选对方的录音”，选这个文件就能合成。`); };
+$('inv2').onclick = () => { const x = T?.rec; if (!x) return; cur = Object.assign({}, cur, { v: x.vid }); role = x.role === '独唱' ? '男声' : x.role; invite(x.vid); };
+let partner = null, live = null;
+$('merge').onclick = () => $('mfile').click();
+$('mfile').onchange = async e => {
+  const f = [...e.target.files], x = T?.rec; e.target.value = ''; if (!f.length || !x) return;
+  const bed = f.find(q => /伴奏|instrumental|no.?vocal|karaoke/i.test(q.name) && !/分轨/.test(q.name)), o = f.find(q => q !== bed); if (!o) return toast('还要选上对方录的那个文件');
+  const go = async () => { $('ms').textContent = '正在读取对方的录音…'; try { const [a, b, c] = await Promise.all([decode(x.stem), o.arrayBuffer().then(decode), bed ? bed.arrayBuffer().then(decode) : null]); if (T?.rec !== x) return; stopLive(); partner = { a, b, bed: c, id: 'r' + Date.now(), x }; $('ms').textContent = ''; $('mixer').hidden = false; $('bofl').hidden = !c; $('mixer').scrollIntoView({ block: 'center' }); playLive(0); } catch { $('ms').textContent = ''; toast('对方的文件打不开，请让对方用“发我的声音”重新发'); } };
+  const tag = o.name.match(/合唱分轨-([\w-]{11})/), rl = (o.name.match(/男声|女声/) || [])[0];
+  if (tag && tag[1] !== x.vid) ask('伴奏版本不一样', '对方唱的不是同一个伴奏视频，开头长短可能不同，会对不齐。建议把邀请链接再发一次，用同一个伴奏重录。', '仍然合成', go);
+  else if (rl && rl === x.role) ask('两个人都唱了' + rl, '这个文件也是' + rl + '，确定没选错吗？', '仍然合成', go); else go();
+};
+const mixParts = p => { const n = v => Math.min(14, .13 / (rmsOf(chan(v, 0)) || .1)), sg = p.x.role === '女声' ? 1 : -1; return { a: { buf: p.a, off: 0, norm: p.na ||= n(p.a), gain: 1, pan: .22 * sg, wet: .35 }, b: { buf: p.b, off: $('dof').value / 1000, norm: p.nb ||= n(p.b), gain: $('dvol').value / 100, pan: -.22 * sg, wet: .35 }, bg: p.bed ? Math.min(1.4, .1 / Math.max(.02, rmsOf(chan(p.bed, 0)))) : 0 }; };
+// 实时双轨试听：拖滑块马上听到变化，满意了再生成文件
+function stopLive() { if (!live) return; const l = live; live = null; l.src.forEach(s => { try { s.stop(); } catch {} }); l.ctx.close().catch(() => {}); clearInterval(l.iv); $('dplay').textContent = '试听'; }
+const livePos = () => live ? live.ctx.currentTime - live.t0 : 0;
+function playLive(at) {
+  const p = partner; if (!p) return; stopLive(); $('au').pause(); const ctx = new (window.AudioContext || webkitAudioContext)(), m = mixParts(p), src = [], out = ctx.createDynamicsCompressor(); out.connect(ctx.destination); ctx.resume(); const go = ctx.currentTime + .08, t0 = go - at;
+  const add = (buf, off, g, pan) => { const s = ctx.createBufferSource(), a = ctx.createGain(), q = ctx.createStereoPanner(); s.buffer = buf; a.gain.value = g; q.pan.value = pan; s.connect(a).connect(q).connect(out); const w = at - off; if (w < 0) s.start(go - w); else if (w < buf.duration) s.start(go, w); src.push(s); return a; };
+  add(m.a.buf, 0, m.a.norm, m.a.pan); const gb = add(m.b.buf, m.b.off, m.b.norm * m.b.gain, m.b.pan); if (p.bed) add(p.bed, $('bof').value / 1000, m.bg, 0);
+  const dur = Math.max(p.a.duration, p.b.duration); live = { ctx, src, t0, gb, nb: m.b.norm }; live.iv = setInterval(() => { const t = livePos(); $('dpos').value = Math.min(1000, t / dur * 1000); if (t > dur) stopLive(); }, 250); $('dplay').textContent = '停止';
+}
+$('dplay').onclick = () => live ? stopLive() : playLive(0); $('dpos').onchange = e => partner && playLive(e.target.value / 1000 * Math.max(partner.a.duration, partner.b.duration));
+$('dvol').oninput = e => { if (live) live.gb.gain.value = live.nb * e.target.value / 100; };
+$('dof').oninput = e => $('dol').textContent = e.target.value + 'ms'; $('bof').oninput = e => $('bol').textContent = (e.target.value / 1000).toFixed(1) + '秒';
+$('dof').onchange = $('bof').onchange = () => partner && playLive(Math.max(0, livePos() - 1));
+$('dsave').onclick = async () => {
+  const p = partner, x = p.x; stopLive(); $('dsave').disabled = true; $('dsave').textContent = '正在生成合唱…';
+  try {
+    const m = mixParts(p), mix = await render([m.a, m.b], p.bed, m.bg, Math.max(p.a.duration, p.b.duration), 2, $('bof').value / 1000), e = await encode(mix, 192, q => $('dsave').textContent = '正在生成合唱 ' + Math.round(q * 100) + '%'), song = { t: x.t + ' 合唱', a: x.a };
+    const rec = { id: p.id, t: song.t, a: x.a, songId: x.songId, role: '合唱', score: null, at: +p.id.slice(1), mix: await e.blob.arrayBuffer(), type: e.blob.type, ext: e.ext, vid: x.vid, duet: 1 }; await store.put('recs', rec);
+    if (partner === p) { setOut(e.blob, e.ext, song); T.play = rec; $('ms').textContent = '合唱好了，已存进“录音”。点“保存到手机”就能发出去。'; $('ms').scrollIntoView({ block: 'center' }); }
+  } catch { toast('合成没成功，关掉其他页面再试一次'); } finally { $('dsave').disabled = false; $('dsave').textContent = '生成合唱文件'; }
+};
+// 伴奏视频 + 录好的人声同步回放
+$('watch').onclick = async () => { stopLive();
+  const vid = T.vid, x = T.play || T.rec; if (!vid || !x) return; $('au').pause(); const ctx = new (window.AudioContext || webkitAudioContext)(); ctx.resume();
+  page('sing'); $('ready').hidden = $('live').hidden = true; $('st').textContent = '回放：' + x.t; $('sa').textContent = '点视频播放'; resetTrace(null);
+  const b = await decode(x.mix); let src = null, iv = 0, at = 0; const stop = () => { try { src && src.stop(); } catch {} src = null; };
+  const play = () => { stop(); const t = yt.getCurrentTime(); if (t >= b.duration) return; src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); src.start(0, t); at = ctx.currentTime - t; };
+  const end = () => { clearInterval(iv); stop(); ctx.close().catch(() => {}); watching = null; };
+  watching = s => { ctx.resume(); s === 1 ? play() : stop(); }; prepTok++; const tok = prepTok; await loadYT(vid); say('');
+  iv = setInterval(() => { if (tok !== prepTok) return end(); if (src && yt) { const d = yt.getCurrentTime() - (ctx.currentTime - at); if (Math.abs(d) > .3) play(); } }, 700);
+};
+
+// ---------- 启动 ----------
+if (!IN_CLAUDE) api().catch(() => {});   // 播放器先备好，点歌就能开始
+tab('songs'); if (IN_CLAUDE) filter = '全部';
+drawMine().then(() => {
+  const p = new URLSearchParams(location.search), v = p.get('v'), t = p.get('t');
+  if (v && /^[\w-]{11}$/.test(v) && t) { const a = p.get('a') || '合唱', r = ['男声', '女声'].includes(p.get('r')) ? p.get('r') : '独唱'; invited = true; let s = songs.find(x => x.t === t && x.a === a) || { id: '自选-' + t, t: t.slice(0, 60), a: a.slice(0, 40), custom: 1 }; s = Object.assign({}, s, { v }); const keep = vids[s.id]; delete vids[s.id]; openSong(s, r, 'yt'); if (keep && keep !== v) vids[s.id] = keep, delete vids[s.id];
+    if (/MicroMessenger|Instagram|FBAN|Line\//i.test(navigator.userAgent)) say('聊天软件里可能录不了音。点右上角菜单，选“在浏览器打开”。'); }
+});
+addEventListener('resize', () => draw(S ? elapsed() : 0));
+window.__ks = { state: () => ({ S, T, prepped }), HOP_T };
+}
+</script>
+</body>
+</html>

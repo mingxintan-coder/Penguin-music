@@ -98,6 +98,7 @@ details{margin:12px 0;border-top:1px solid #6a2434}summary{min-height:44px;displ
 <div id="live" hidden><div id="cmp"><div class="t"><small id="cl">标准音</small><b id="ct">–</b></div><div class="m"><small>你唱的</small><b id="cm">–</b></div><div><small>差多少</small><b id="cd">–</b></div></div><div id="hud"><strong id="sc">–</strong><span id="hint" role="status"></span><small id="clk"></small></div><div id="lv"><i></i></div>
 <input type="range" id="seek" min="0" max="1000" value="0" aria-label="演唱进度，拖动可跳到任意位置">
 <div class="row"><button class="btn g" id="back">退 10 秒重唱</button><button class="btn g" id="skip">跳过伴奏</button></div>
+<div id="aln" hidden><small>标准音高和伴奏没对上？</small><div class="row"><button class="btn g" id="al0">第一句现在开始</button><button class="btn" data-al="-0.2" aria-label="标准音高提早 0.2 秒">早一点</button><button class="btn" data-al="0.2" aria-label="标准音高推迟 0.2 秒">晚一点</button></div></div>
 <div class="chips" id="fxl" aria-label="演唱效果"></div>
 <label class="f" id="bv"><span>伴奏音量</span><input type="range" id="bed" min="0" max="150" value="85"></label>
 <label class="f" id="gv"><span>原唱带唱</span><input type="range" id="guide" min="0" max="100" value="0"></label>
@@ -108,6 +109,7 @@ details{margin:12px 0;border-top:1px solid #6a2434}summary{min-height:44px;displ
 <div id="part"><h2 id="ph">你唱哪部分？</h2><div class="seg" id="roles"><button data-r="独唱">独唱</button><button data-r="男声">男声</button><button data-r="女声">女声</button></div></div>
 <div id="keyrow" class="row" style="margin-top:14px"><span class="g">升降调</span><div class="step"><button data-k="-1" aria-label="降调">−</button><output id="key">原调</output><button data-k="1" aria-label="升调">+</button></div></div>
 <button class="btn pri big" id="go">开始唱</button>
+<div id="refz" class="note" hidden><b id="reft"></b><p id="refp" style="margin:4px 0 10px"></p><button class="btn pri" id="refadd" style="width:100%">导入原唱，显示标准音高</button></div>
 <button class="btn" id="invite" style="width:100%">发链接，和对方合唱</button><p class="note rs" role="status" hidden></p>
 <p class="dim" id="tip"></p>
 <details id="swap"><summary>换一个伴奏</summary><div class="chips" id="alts" style="margin-top:0"></div><p><a id="find" target="_blank" rel="noopener">在 YouTube 找这首歌的伴奏</a>，复制视频链接贴到这里：</p><div class="row"><input type="text" id="url" class="g" placeholder="YouTube 链接" autocomplete="off" style="flex:1"><button class="btn" id="use">使用</button></div><p>或者 <button class="btn" id="imp2">导入音频文件</button>，可以和原唱逐句对比。</p></details></div>
@@ -371,7 +373,7 @@ function retune(x, sr, p, ref, lag, str, shift) {
 </script>
 <script id="app">
 {
-const VERSION = 'v1.7.0';
+const VERSION = 'v1.8.0';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const IN_CLAUDE = !!window.claude || /claude/.test(location.hostname);   // Claude 预览里不能嵌 YouTube
 const mmss = t => { t = Math.max(0, t | 0); return (t / 60 | 0) + ':' + String(t % 60).padStart(2, '0'); };
@@ -518,15 +520,15 @@ const ask = (h, p, y, f) => { sheet(`<h2>${esc(h)}</h2><p>${esc(p)}</p><button c
 $('reclist').onclick = e => { const d = e.target.dataset; const x = mem.recs.get(d.play || d.save || d.duet || d.rm); if (!x) return; if (d.rm) ask('删除这条录音？', '删了就找不回来了。', '删除', async () => { await store.del('recs', x.id); drawMine(); }); else if (d.save) saveFile(new Blob([x.mix], { type: x.type }), fname(x, '.' + x.ext)); else showSaved(x, !!d.duet); };
 
 // ---------- 导入 ----------
-let impFor = null;
-$('imp').onclick = () => { impFor = null; $('file').click(); }; $('imp2').onclick = () => { impFor = cur; $('file').click(); };
+let impFor = null, impRef = false;
+$('imp').onclick = () => { impFor = null; impRef = false; $('file').click(); }; $('imp2').onclick = () => { impFor = cur; impRef = false; $('file').click(); };
 $('file').onchange = async e => {
   const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return;
   const lf = fs.find(f => /\.(lrc|txt)$/i.test(f.name)), au = fs.filter(f => f !== lf);
   if (!au.length) return toast('还需要选一个音频文件');
   const base = au[0].name.replace(/\.[^.]+$/, ''), sp = base.split(/\s*[-–_]\s*/), s = impFor || { t: sp[1] || sp[0], a: sp[1] ? sp[0] : '我的导入' };
   const isV = f => /vocal|人声|原唱|干声/i.test(f.name) && !/no.?vocal|去人声|伴奏/i.test(f.name), pair = au.length > 1;
-  sheet(`<h2>导入歌曲</h2><input type="text" id="nt" aria-label="歌名" placeholder="歌名" value="${esc(s.t)}"><input type="text" id="na" aria-label="歌手" placeholder="歌手" value="${esc(s.a)}">${pair ? '<button class="btn pri" data-kind="pair">伴奏 + 人声两个文件，开始导入</button>' : '<button class="btn pri" data-kind="orig">这是原唱，自动去人声</button><button class="btn" data-kind="inst">这已经是伴奏</button>'}<button class="btn" data-close>取消</button>`);
+  sheet(`<h2>导入歌曲</h2><input type="text" id="nt" aria-label="歌名" placeholder="歌名" value="${esc(s.t)}"><input type="text" id="na" aria-label="歌手" placeholder="歌手" value="${esc(s.a)}">${impRef && !pair ? '<button class="btn pri" data-kind="orig">用它生成标准音高</button>' : pair ? '<button class="btn pri" data-kind="pair">伴奏 + 人声两个文件，开始导入</button>' : '<button class="btn pri" data-kind="orig">这是原唱，自动去人声</button><button class="btn" data-kind="inst">这已经是伴奏</button>'}<button class="btn" data-close>取消</button>`);
   $('sheet').querySelectorAll('[data-kind]').forEach(b => b.onclick = async () => {
     const t = $('nt').value.trim() || '未命名', a = $('na').value.trim() || '我的导入', kind = b.dataset.kind; b.disabled = true; b.textContent = '正在读取…';
     let list = au; if (pair) { const v = au.find(isV) || au[1]; list = [au.find(f => f !== v), v]; }
@@ -535,7 +537,7 @@ $('file').onchange = async e => {
       let lrc = ''; if (lf) { const buf = await lf.arrayBuffer(); lrc = new TextDecoder('utf-8').decode(buf); if (lrc.includes('\ufffd')) lrc = new TextDecoder('gb18030').decode(buf); }
       const hit = impFor || songs.find(x => x.t === t && x.a === a), id = hit ? hit.id : 'my-' + Date.now();
       await store.put('songs', { id, t, a, kind, files, lrc, at: Date.now() }); navigator.storage?.persist?.();
-      $('sheet').hidden = true; await drawMine(); prepped = null; openSong(hit || { id, t, a, custom: 1 }, null, 'file');
+      $('sheet').hidden = true; await drawMine(); prepped = null; openSong(hit || { id, t, a, custom: 1 }, impRef ? role : null, impRef ? 'yt' : 'file');
     } catch { $('sheet').hidden = true; toast('这个文件手机解不开。换成 mp3、m4a 或 wav 再试'); }
   });
 };
@@ -546,12 +548,12 @@ const page = p => { ['home', 'sing', 'res'].forEach(x => $(x).hidden = x !== p);
 const say = m => { $('msg').hidden = !m; $('msg').textContent = m || ''; };
 function openSong(s, r, m) {
   cur = s; role = r || '独唱'; partner = null; if (guide && guide.v !== vidOf(s)) guide = null; key = 0; prepTok++; $('au').pause();
-  mode = s.synth ? 'synth' : m === 'yt' ? 'yt' : mineIds.has(s.id) ? 'file' : 'yt'; const both = mineIds.has(s.id) && vidOf(s) && !IN_CLAUDE && !s.synth; $('srcs').hidden = !both; $('srcs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode));
+  mode = s.synth ? 'synth' : m === 'yt' ? 'yt' : m === 'file' && mineIds.has(s.id) ? 'file' : mineIds.has(s.id) && (IN_CLAUDE || !vidOf(s) || !mem.songs.get(s.id)?.ref) ? 'file' : 'yt'; const both = mineIds.has(s.id) && vidOf(s) && !IN_CLAUDE && !s.synth; $('srcs').hidden = !both; $('srcs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode));
   page('sing'); $('ready').hidden = false; $('live').hidden = true; say('');
   $('st').textContent = s.t; $('sa').textContent = s.a; $('fav').hidden = false; $('fav').setAttribute('aria-pressed', favs.has(s.id)); $('fav').textContent = favs.has(s.id) ? '已收藏' : '收藏'; roles();
   $('keyrow').hidden = mode === 'yt'; $('key').textContent = '原调'; roomSay(); $('swap').hidden = !!s.synth || (invited && role !== '独唱'); $('swap').open = false;
   $('find').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(s.a.replace('自选', '') + ' ' + s.t + ' 伴奏 KTV'); $('url').value = '';
-  drawAlts(); stopYT(); $('lyr').innerHTML = `<b>${esc(s.t)}</b>${esc(s.a)}`; resetTrace(null); $('go').disabled = false; $('go').textContent = '开始唱';
+  drawAlts(); stopYT(); $('lyr').innerHTML = `<b>${esc(s.t)}</b>${esc(s.a)}`; resetTrace(null); showRef(); $('go').disabled = false; $('go').textContent = '开始唱';
   if (mode === 'yt') {
     if (IN_CLAUDE) { $('go').disabled = true; $('swap').open = true; say('Claude 里的预览版放不了 YouTube 伴奏。请用网页版，或者导入音频文件来唱。'); }
     else if (!vidOf(s)) { $('go').disabled = true; $('swap').open = true; say('这首还没配伴奏。找到一个 YouTube 伴奏视频，把链接贴进来就能唱，之后会记住。'); }
@@ -668,10 +670,10 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && R 
 (ls.get('ks.custom', [])).forEach(s => songs.push(s));
 const ytid = u => (u.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/) || u.match(/^([\w-]{11})$/) || [])[1];
 $('use').onclick = () => { const v = ytid($('url').value.trim()); v ? setVid(v) : toast('没认出这个链接，请复制 YouTube 视频的链接'); };
-function tips() { $('tip').textContent = mode === 'yt' ? role === '独唱' ? '请戴耳机。YouTube 伴奏里没有原唱，音高图显示的是离你最近的准音。想看这首歌真正的标准音高，在下面导入你自己的原唱音频。' : '合唱请一定戴耳机，否则对方那边会听到两层伴奏。' : mode === 'synth' ? '有准确旋律谱，跟着粉色音条唱。适合先试麦克风和打分。' : ''; }
+function tips() { $('tip').textContent = mode === 'yt' ? role === '独唱' ? '请戴耳机。YouTube 伴奏里没有原唱，没有标准音高时，音高图显示离你最近的准音。' : '合唱请一定戴耳机，否则对方那边会听到两层伴奏。' : mode === 'synth' ? '有准确旋律谱，跟着粉色音条唱。适合先试麦克风和打分。' : ''; }
 function roles() { $('part').hidden = mode !== 'yt'; tips(); $('roles').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === role)); $('invite').hidden = mode !== 'yt' || role === '独唱' || IN_CLAUDE; $('ph').textContent = invited ? '邀请你合唱，你唱这部分' : '你唱哪部分？'; }
 $('roles').onclick = e => { if (e.target.dataset.r) { role = e.target.dataset.r; roles(); } };
-$('keyrow').onclick = e => { const d = +e.target.dataset.k; if (d) { key = Math.max(-6, Math.min(6, key + d)); $('key').textContent = key ? (key > 0 ? '+' : '−') + Math.abs(key) : '原调'; } };
+$('keyrow').onclick = e => { const d = +e.target.dataset.k; if (d) { key = Math.max(-6, Math.min(6, key + d)); showRef(); $('key').textContent = key ? (key > 0 ? '+' : '−') + Math.abs(key) : '原调'; } };
 const linkFor = r => { const u = new URL(location.href.split(/[?#]/)[0]); u.search = new URLSearchParams({ v: vidOf(cur), t: cur.t, a: cur.a, r, room: R.id }); return u.href; };
 async function invite() {
   hostRoom(vidOf(cur)); const other = role === '男声' ? '女声' : '男声', url = linkFor(other), text = `来和我合唱《${cur.t}》，你唱${other}。戴上耳机，用 Safari 打开：`;
@@ -706,6 +708,39 @@ function onYT(st) {
 
 // 视频在放但录音引擎没醒：停下来说清楚，不能让人白唱
 function watchCtx() { const s = S; clearTimeout(s.wd); s.wd = setTimeout(() => { if (S === s && s.on && s.play && s.ctx.state !== 'running') { yt.pauseVideo(); hint('录音被系统打断了，点“继续”接着唱'); } }, 1500); }
+// ---------- 标准音高 ----------
+// 原唱文件在手机本地分析成音高线；配 YouTube 伴奏时按 offset 平移对齐
+async function ensureRef(m, prog = () => {}) {
+  if (!m || m.kind === 'inst' || m.ref) return m?.ref || null; let p = null;
+  try {
+    const b = await decode(m.files[m.kind === 'pair' ? 1 : 0]), L = chan(b, 0).slice(), Rr = chan(b, 1).slice();
+    if (m.kind === 'pair') { for (let i = 0; i < L.length; i++) L[i] = (L[i] + Rr[i]) / 2; p = (await work('track', { x: L, sr: SR, c: .82, f: .004 })).p; }
+    else p = (await work('sep', { L, R: Rr, track: 1 }, [L.buffer, Rr.buffer], v => prog(Math.round(v * 100)))).ref;
+  } catch { return null; }
+  m.ref = p; await store.put('songs', m); return p;
+}
+const offs = ls.get('ks.off', {}), offOf = v => offs[v] || 0;
+const setOff = (v, x) => { offs[v] = Math.round(Math.max(-60, Math.min(60, x)) * 100) / 100; ls.set('ks.off', offs); };
+function refFor(m, v) { if (!m?.ref) return null; const k = Math.round(offOf(v) / HOP_T), a = m.ref, o = new Float32Array(Math.max(1, a.length + k)); for (let i = 0; i < o.length; i++) o[i] = a[i - k] || 0; return o; }
+const ytP2 = () => { const m = mem.songs.get(cur.id), q = refFor(m, vidOf(cur)); return q ? { ref: q, loose: true, lrc: [], refOnly: 1 } : null; };
+// 用你唱的音高和原唱比，自动找出两者差几秒
+function autoAlign(me, raw, lat, v) {
+  const cur0 = Math.round(offOf(v) / HOP_T), L = Math.round(lat / HOP_T), sc = k => { let c = 0, n = 0; for (let i = 0; i < me.length; i++) { const a = me[i], b = a && raw[i - L - k]; if (!b) continue; n++; const d = Math.abs(fold(a - b)); c += d < .5 ? 1 : d > 1.5 ? -.35 : 0; } return [c, n]; };
+  let voiced = 0; for (const x of me) if (x) voiced++; if (voiced < 250) return false; let best = [-1e9, 0], bk = cur0; const lim = Math.round(25 / HOP_T); for (let k = -lim; k <= lim; k++) { const x = sc(k); if (x[0] > best[0]) { best = x; bk = k; } }
+  const now = sc(cur0); if (best[0] < voiced * .3 || best[0] < now[0] * 1.2 + 15 || bk === cur0) return false; setOff(v, bk * HOP_T); return true;
+}
+// 合唱时只按自己唱的句子算分
+function onlyMine(a, me, lag) { const o = a.slice(), gap = Math.round(.45 / HOP_T); for (let i = 0; i < o.length;) { if (!o[i]) { i++; continue; } let k = i, last = i; while (k < o.length && k - last <= gap) { if (o[k]) last = k; k++; } let n = 0, h = 0; for (let q = i; q <= last; q++) if (o[q]) { n++; if (me[q + lag]) h++; } if (h < n * .25) o.fill(0, i, last + 1); i = last + 1; } return o; }
+function refUI() {
+  const m = mem.songs.get(cur.id), yt1 = mode === 'yt' && !IN_CLAUDE; $('refz').hidden = !yt1; if (!yt1) return;
+  const ok = !!m?.ref; $('reft').textContent = ok ? '标准音高已加上' : '这首还没有标准音高'; $('refadd').hidden = ok || !!(m && m.kind !== 'inst');
+  $('refp').textContent = ok ? '粉色音块就是原唱的音高，不唱也会一直走，对着它唱就行。' : m && m.kind !== 'inst' ? '正在分析原唱，马上就好…' : '导入一次原唱音频（mp3、m4a、wav），以后每次唱都会显示正确的音高。文件只留在你手机里。';
+}
+async function showRef() { const c = cur, tok = prepTok, m = mem.songs.get(c.id); refUI(); if (mode === 'synth' || !m) return; if (!m.ref) await ensureRef(m, p => { if (tok === prepTok) $('refp').textContent = '正在分析原唱 ' + p + '%'; }); if (tok !== prepTok || cur !== c || S) return; refUI(); if (m.ref) resetTrace(mode === 'yt' ? refFor(m, vidOf(c)) : m.ref.map(x => x ? x + key : 0)); }
+function reAlign(x) { const v = vidOf(cur); setOff(v, x); if (!S?.P?.refOnly) return; const old = trace; S.P.ref = refFor(mem.songs.get(cur.id), v); resetTrace(S.P.ref); trace = old.map(q => [q[0], q[1], 0]); S.live = []; hint('标准音高偏移 ' + offOf(v).toFixed(1) + ' 秒，已记住'); }
+$('aln').onclick = e => { const m = mem.songs.get(cur.id), v = vidOf(cur); if (!m?.ref) return; if (e.target.dataset.al) reAlign(offOf(v) + +e.target.dataset.al); if (e.target.id === 'al0') { const i = toNotes(m.ref).find(n => n.b - n.a > .15); if (i) reAlign(elapsed() - .25 - i.a); } };
+$('refadd').onclick = () => { impFor = cur; impRef = true; $('file').click(); };
+
 // ---------- 准备伴奏 ----------
 const mtof = m => 440 * 2 ** ((m - 69) / 12);
 async function prep(prog) {
@@ -781,7 +816,7 @@ async function start() {
   const ctx = new (window.AudioContext || webkitAudioContext)({ latencyHint: 'interactive' });
   S = { ctx, stream, mode, chunks: [], segs: [], on: false, play: false, sr: ctx.sampleRate, tok };
   try {
-    if (mode === 'yt') { $('go').textContent = '正在载入伴奏…'; const ok = await ytP; if (tok !== prepTok || !S) return; if (!ok) return fail($('msg').textContent || '伴奏视频没载入，检查网络后再点一次。'); }
+    if (mode === 'yt') { $('go').textContent = '正在载入伴奏…'; const ok = await ytP; if (tok !== prepTok || !S) return; if (!ok) return fail($('msg').textContent || '伴奏视频没载入，检查网络后再点一次。'); const im = mem.songs.get(cur.id); if (im && im.kind !== 'inst' && !im.ref) { $('go').textContent = '正在分析原唱…'; await ensureRef(im, p => $('go').textContent = '正在分析原唱 ' + p + '%'); if (tok !== prepTok || !S) return; } P = ytP2(); }
     else { P = await prep(m => $('go').textContent = m); if (tok !== prepTok || !S) return; }
     const mic = ctx.createMediaStreamSource(stream), an = ctx.createAnalyser(), mon = ctx.createGain(), sink = ctx.createGain(); an.fftSize = 4096; sink.gain.value = 0; mon.gain.value = $('mon').value / 100;
     mic.connect(an); mic.connect(mon); sink.connect(ctx.destination);
@@ -791,7 +826,7 @@ async function start() {
     if (tok !== prepTok || !S) return; mic.connect(node); node.connect(sink); await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 800))]);
     Object.assign(S, { an, mon, node, P }); monitor();
   } catch (e) { return fail('伴奏没准备好：' + (e.message === 'worker' ? '浏览器太旧' : '文件可能损坏') + '。换一个文件再试。'); }
-  $('ready').hidden = true; $('live').hidden = false; drawFx(); $('bv').hidden = mode === 'yt' && matchMedia('(pointer:coarse)').matches; $('sc').textContent = '–'; $('pause').textContent = '暂停'; $('gv').hidden = !P?.voc; $('sc').hidden = !P?.ref; $('gv').firstElementChild.textContent = mode === 'synth' ? '旋律带唱' : '原唱带唱';
+  $('ready').hidden = true; $('live').hidden = false; drawFx(); $('bv').hidden = mode === 'yt' && matchMedia('(pointer:coarse)').matches; $('sc').textContent = '–'; $('pause').textContent = '暂停'; $('gv').hidden = !P?.voc; $('aln').hidden = !P?.refOnly; $('sc').hidden = !P?.ref; $('gv').firstElementChild.textContent = mode === 'synth' ? '旋律带唱' : '原唱带唱';
   if (P?.voc && mode === 'synth' && !+$('guide').value) $('guide').value = 40;
   resetTrace(P?.ref || null);
   const lab = stream.getAudioTracks()[0]?.label || ''; S.bt = /airpods|bluetooth|蓝牙|buds/i.test(lab);
@@ -845,6 +880,7 @@ function loop() {
 }
 let mid = 60;
 function draw(t) {
+  if (!S?.on && notes.length && !t) t = notes[0].a - .5;
   const c = $('cv'), w = c.clientWidth, h = c.clientHeight; if (!w) return; const dpr = Math.min(2, devicePixelRatio || 1); if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
   const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
   const span = 6, x0 = w * .38; let lo = 99, hi = 0; for (const n of notes) if (n.b > t - 2 && n.a < t + 4) { lo = Math.min(lo, n.m); hi = Math.max(hi, n.m); }
@@ -918,13 +954,13 @@ async function finish() {
 function resPage(song, rl) { page('res'); $('rt').textContent = song.t; $('ra').textContent = song.a + (rl && rl !== '独唱' ? '，' + rl : ''); $('rs').textContent = '…'; $('rg').textContent = '正在打分'; $('rw').textContent = ''; $('mets').innerHTML = ''; $('pw').hidden = $('au').hidden = $('dz').hidden = $('withv').hidden = $('mixer').hidden = $('fxz').hidden = true; stopLive(); $('au').pause(); $('save').disabled = true; $('ms').textContent = ''; $('dof').value = $('bof').value = 0; $('dol').textContent = $('bol').textContent = ''; $('dvol').value = 100; }
 async function process(t, raw) {
   T = t; resPage(t.song, t.role); $('mixd').hidden = $('retry').hidden = $('fxz').hidden = false; drawFx(); $('mil').hidden = t.mode === 'yt'; $('mo').value = 0; $('mol').textContent = '';
-  try { const tk = await work('track', { x: t.voice, sr: t.sr, c: .85, f: .005 }); t.p = tk.p; learn(t, tk.p); const rf = t.P?.ref || null, sung = t.seen ? t.seen.reduce((a, b) => a + b, 0) : 0; t.r = scoreTake(tk.p, rf && t.seen ? rf.map((v, i) => t.seen[i] ? v : 0) : rf, Math.floor(t.dur / HOP_T), t.P?.loose, t.role !== '独唱', t.lat); if (t.r.hasRef && t.r.pitch > .5) t.lat = t.r.lag * HOP_T; if (T === t) showScore(t.r); }
+  try { const tk = await work('track', { x: t.voice, sr: t.sr, c: .85, f: .005 }); t.p = tk.p; learn(t, tk.p); if (t.P?.refOnly) { const im = mem.songs.get(t.song.id); if (im?.ref && autoAlign(tk.p, im.ref, t.lat, t.vid)) toast('已按你唱的自动对齐标准音高'); t.P = { ...t.P, ref: refFor(im, t.vid) || t.P.ref }; if (t.role !== '独唱') t.P.ref = onlyMine(t.P.ref, tk.p, Math.round(t.lat / HOP_T)); } const rf = t.P?.ref || null, sung = t.seen ? t.seen.reduce((a, b) => a + b, 0) : 0; t.r = scoreTake(tk.p, rf && t.seen ? rf.map((v, i) => t.seen[i] ? v : 0) : rf, Math.floor(t.dur / HOP_T), t.P?.loose, t.role !== '独唱', t.lat); if (t.r.hasRef && t.r.pitch > .5) t.lat = t.r.lag * HOP_T; if (T === t) showScore(t.r); }
   catch { t.r = { silent: true, total: 0 }; if (T === t) { $('rs').textContent = '–'; $('rg').textContent = '这遍没能打分'; $('rw').textContent = '录音不受影响，正在生成。'; } }
   await raw; return mixNow(t);
 }
 async function resume(x) {
   const song = songs.find(s => s.id === x.songId) || { id: x.songId, t: x.t, a: x.a, custom: 1 }; let P = null; cur = song; role = x.role; key = x.key || 0; mode = x.mode; T = null; resPage(song, x.role); $('mixd').hidden = $('retry').hidden = true;
-  if (x.mode !== 'yt') try { P = await prep(m => $('rg').textContent = m); } catch {}
+  if (x.mode === 'yt') { const im = mem.songs.get(song.id); P = im?.ref ? { ref: refFor(im, x.vid), loose: true, lrc: [], refOnly: 1 } : null; } else try { P = await prep(m => $('rg').textContent = m); } catch {}
   const pc = new Int16Array(x.pcm), v = new Float32Array(pc.length); for (let i = 0; i < v.length; i++) v[i] = pc[i] / 32767;
   process({ voice: v, sr: x.sr, lat: x.lat, P, dur: x.dur, song, role: x.role, vid: x.vid, id: x.id, mode: x.mode });
 }
@@ -967,7 +1003,7 @@ function mixNow(t) {
   const bad = () => { if (me() && cur1()) { $('ms').textContent = '混音没成功，可能是手机内存不够。人声已保存在“录音”里，关掉其他页面后可以重新生成。'; $('mixd').open = true; } };
   const R1 = (async () => {
     const x = await dress(t), vr = rmsOf(x) || .1, off = -t.lat + o.mo / 1000, norm = Math.min(14, .14 / vr), vb = mkbuf([x], t.sr);
-    const bedG = t.P ? .1 / Math.max(.02, rmsOf(chan(t.P.buf, 0))) * o.mi / 100 : 0;
+    const bedG = t.P?.buf ? .1 / Math.max(.02, rmsOf(chan(t.P.buf, 0))) * o.mi / 100 : 0;
     const mix = await render([{ buf: vb, off, norm, gain: 1.1 * o.mv / 100, fx: FX[fx], amt: o.mr / 100 }], t.P?.buf, Math.min(1.4, bedG), t.dur);
     if (me() && cur1()) { const at = $('au').currentTime || 0, was = !$('au').paused && !$('au').hidden; listen(u32(mix)); if (at) $('au').currentTime = at; if (was) $('au').play().catch(() => {}); $('ms').textContent = '可以先听，正在生成 MP3…'; }
     return { mix, vb, off, norm };

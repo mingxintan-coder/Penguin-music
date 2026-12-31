@@ -15,6 +15,8 @@
 <link rel="apple-touch-icon" href="icon.png">
 <meta property="og:title" content="开嗓：点开就能一起唱">
 <meta property="og:description" content="戴上耳机，选歌，录音，合唱。">
+<link rel="preconnect" href="https://gyydnfydjnmlqoknxyrt.supabase.co" crossorigin>
+<link rel="preconnect" href="https://www.youtube.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+QingKe+HuangYou&text=%E5%BC%80%E5%97%93&display=swap">
 <style>
 /* 丝绒包厢：酒红大色块 + 珊瑚粉主色 + 薄荷色只给“你的声音” */
@@ -60,13 +62,14 @@ nav [aria-selected=true]{background:var(--ink);color:#4a0d1b}
 #duet b{display:block;font-size:26px;line-height:1.15}#duet span{display:block;margin-top:4px;max-width:74%}
 #duet svg{position:absolute;right:-6px;bottom:-14px;width:128px}
 .rec{padding:12px 0;border-bottom:1px solid #6a2434}.rec strong{font-size:26px;color:var(--mint);width:52px}
+#web h2{margin-top:18px}#web .song small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 footer{margin-top:26px;color:var(--dim);font-size:14px}
 </style>
 <header><h1>开嗓</h1><small id="ver"></small></header>
 <button id="duet"><b>珊瑚海 · 合唱</b><span>选男声或女声，发链接给对方，各录各的再合成</span>
 <svg viewBox="0 0 128 110" aria-hidden="true"><path d="M30 110V70M30 86C14 80 12 66 16 52M30 76c12-6 14-18 10-32M72 110V48M72 82c-14-4-20-14-18-28M72 66c16-4 20-18 16-34M72 58c-8-8-8-20-2-30M104 110V74M104 90c10-4 14-14 12-24" fill="none" stroke="#c4263f" stroke-width="9" stroke-linecap="round"/><circle cx="50" cy="22" r="4" fill="#fff1ec"/><circle cx="96" cy="16" r="3" fill="#fff1ec"/></svg></button>
 <nav role="tablist"><button role="tab" data-tab="songs">点歌</button><button role="tab" data-tab="mine">我的歌</button><button role="tab" data-tab="recs">录音</button></nav>
-<section id="songs"><input type="search" id="q" placeholder="搜歌名或歌手" aria-label="搜歌名或歌手" autocomplete="off"><div class="chips" id="chips"></div><div id="list"></div></section>
+<section id="songs"><input type="search" id="q" placeholder="搜歌名或歌手，没有的去网上找" enterkeyhint="search" aria-label="搜歌名或歌手" autocomplete="off"><div class="chips" id="chips"></div><div id="list"></div><div id="web" aria-live="polite"></div></section>
 <section id="mine" hidden><p>导入手机里的歌，app 会分出伴奏，并拿原唱的音高跟你逐句对比打分。</p><button class="btn pri" id="imp">导入歌曲文件</button> <input type="file" id="file" multiple hidden><p class="dim">可以一次选原唱音频和 .lrc 歌词文件。如果你已有分好的伴奏和人声，两个文件一起选，打分最准。</p><div id="mylist"></div></section>
 <section id="recs" hidden><div id="reclist"></div></section>
 <footer><p>插有线耳机效果最好：蓝牙耳机的麦克风音质低、延迟大。</p></footer>
@@ -373,7 +376,7 @@ function retune(x, sr, p, ref, lag, str, shift) {
 </script>
 <script id="app">
 {
-const VERSION = 'v1.8.0';
+const VERSION = 'v1.9.0';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const IN_CLAUDE = !!window.claude || /claude/.test(location.hostname);   // Claude 预览里不能嵌 YouTube
 const mmss = t => { t = Math.max(0, t | 0); return (t / 60 | 0) + ':' + String(t % 60).padStart(2, '0'); };
@@ -499,12 +502,44 @@ function drawList() {
   const q = $('q').value.trim().toLowerCase(), pool = IN_CLAUDE ? songs : songs.filter(canSing), names = IN_CLAUDE ? ['能直接唱', '全部', ...new Set(pool.map(s => s.a))] : ['全部', ...new Set(pool.map(s => s.a))]; if (pool.some(s => favs.has(s.id))) names.splice(1, 0, '收藏'); if (!names.includes(filter)) filter = '全部';
   $('chips').innerHTML = names.map(n => `<button aria-pressed="${n === filter}" data-f="${esc(n)}">${esc(n)}</button>`).join('');
   const l = pool.filter(s => q ? (s.t + s.a).toLowerCase().includes(q) : filter === '全部' || (filter === '收藏' && favs.has(s.id)) || (filter === '能直接唱' ? canSing(s) : s.a === filter));
-  $('list').innerHTML = l.map(s => `<button class="song" data-id="${esc(s.id)}"><span><b>${esc(s.t)}</b><small>${esc(s.a)}${mineIds.has(s.id) ? '，有原唱对比' : ''}${best[s.id] ? '，最高 ' + best[s.id] + ' 分' : ''}</small></span>${canSing(s) ? '<i>唱</i>' : '<i class="no">选伴奏</i>'}</button>`).join('') || `<p>曲库里没有“${esc(q)}”。</p><button class="btn" id="addq">按这个歌名添加</button>`;
+  $('list').innerHTML = l.map(s => `<button class="song" data-id="${esc(s.id)}"><span><b>${esc(s.t)}</b><small>${esc(s.a)}${mineIds.has(s.id) ? '，有原唱对比' : ''}${best[s.id] ? '，最高 ' + best[s.id] + ' 分' : ''}</small></span>${canSing(s) ? '<i>唱</i>' : '<i class="no">选伴奏</i>'}</button>`).join('') || (q ? '' : '<p class="dim">这里还没有歌。</p>'); webUI(q, l.length);
 }
+// ---------- 网上找歌 ----------
+const FIND = window.__find || { url: 'https://gyydnfydjnmlqoknxyrt.supabase.co/functions/v1/find-song', key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd5eWRuZnlkam5tbHFva254eXJ0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg2OTI2NjYsImV4cCI6MjExNDI2ODY2Nn0.EvG7A4vIx3AZdZMdYn7avcB6n-YI-SzDYs2at6s5WD0' };
+const found = new Map(Object.entries(ls.get('ks.found', {}))); let webQ = '', webT = 0, webC = null;
+// 从视频标题里认出歌名和歌手
+function parseTitle(raw, q) {
+  const cut = x => x.replace(/[【\[(（〈][^】\])）〉]*[】\])）〉]/g, ' ').replace(/karaoke|instrumental|ktv|伴奏版?|伴唱|卡拉ok|純音樂|纯音乐|原版|高音[質质]|動態歌詞|动态歌词|歌詞版?|歌词版?|無人聲|无人声|feat\..*|\|.*|｜.*|#\S+/gi, ' ').replace(/\s+/g, ' ').trim();
+  const bk = raw.match(/[《〈「]\s*([^》〉」]{1,30})\s*[》〉」]/), rest = cut(bk ? raw.replace(bk[0], ' ') : raw), p = rest.split(/\s*[-–—_]\s*|\s{2,}/).filter(Boolean); let t, a;
+  if (bk) { t = cut(bk[1]) || bk[1]; a = p[0] || ''; } else if (p.length > 1) { [a, t] = p; const k = q.toLowerCase(); if (a.toLowerCase().includes(k) && !t.toLowerCase().includes(k)) [a, t] = [t, a]; } else { const w = (p[0] || q).split(' '); t = w.length > 1 && /[\u4e00-\u9fff]/.test(p[0]) ? w.pop() : w.splice(0).join(' '); a = w.join(' '); }
+  const og = raw.match(/原唱\s*[:：]?\s*([^\s)）】\]｜|]+)/); if (og) a = og[1];
+  a = a.replace(/原唱[:：]?/, '').trim(); return { t: (t || q).slice(0, 40), a: (a || '网上找到').slice(0, 30) };
+}
+function webUI(q, n) {
+  clearTimeout(webT); webC && webC.abort(); webC = null; const w = $('web'); webQ = q; if (!q || IN_CLAUDE) { w.innerHTML = ''; return; }
+  if (found.has(q)) return webShow(q, found.get(q));
+  w.innerHTML = `<button class="btn" id="goweb" style="width:100%;margin-top:14px">去网上找“${esc(q)}”</button>`; if (!n) { w.insertAdjacentHTML('afterbegin', `<p class="dim">曲库里还没有“${esc(q)}”。</p>`); if (q.length > 1) webT = setTimeout(() => webFind(q), 900); }
+}
+async function webFind(q) {
+  if (!q || found.has(q)) return; clearTimeout(webT); webC && webC.abort(); const c = webC = new AbortController(), w = $('web'); w.innerHTML = '<p class="dim">正在网上找伴奏…</p>'; const tm = setTimeout(() => c.abort('slow'), 9000); let j;
+  try { const x = await fetch(FIND.url + '?q=' + encodeURIComponent(q), { headers: { authorization: 'Bearer ' + FIND.key, apikey: FIND.key }, signal: c.signal }); j = await x.json(); } catch { if (webC !== c) return; j = { error: 'network' }; } finally { clearTimeout(tm); }
+  if (webC !== c || webQ !== q) return; webC = null; const it = Array.isArray(j.items) ? j.items.filter(x => /^[\w-]{11}$/.test(x.v)) : [];
+  if (it.length) { found.set(q, it); if (found.size > 60) found.delete(found.keys().next().value); ls.set('ks.found', Object.fromEntries(found)); return webShow(q, it); }
+  const m = /limit/.test(j.error || '') ? '今天的网上搜索次数用完了，明天会恢复。' : j.error === 'no_key' ? '网上搜索还没开通。' : j.error ? '网上搜索没连上，检查网络后再试。' : `网上也没找到“${esc(q)}”的伴奏，换个写法试试，比如加上歌手名。`;
+  w.innerHTML = `<p>${m}</p><div class="row"><button class="btn g" id="goweb">再找一次</button><button class="btn g" id="addq">自己贴链接添加</button></div>`;
+}
+function webShow(q, it) { $('web').innerHTML = `<h2>网上找到的伴奏</h2>` + it.map((x, i) => { const p = parseTitle(x.t, q); return `<button class="song" data-w="${i}"><span><b>${esc(p.t)}</b><small>${esc(x.t)}</small></span><i>${songs.some(s => vidOf(s) === x.v) ? '唱' : '加入并唱'}</i></button>`; }).join(''); }
+$('web').onclick = e => {
+  if (e.target.id === 'goweb') return webFind(webQ); if (e.target.id === 'addq') { const t = webQ; return openSong({ id: '自选-' + t, t, a: '自选', custom: 1 }); }
+  const b = e.target.closest('[data-w]'), it = found.get(webQ); if (!b || !it) return; const x = it[+b.dataset.w]; let s = songs.find(z => vidOf(z) === x.v);
+  if (!s) { const p = parseTitle(x.t, webQ), id = p.a + '-' + p.t; s = songs.find(z => z.id === id); vids[id] = x.v; ls.set('ks.vids', vids); if (!s) { s = { id, t: p.t, a: p.a, custom: 1, alts: it.slice(0, 6).map(z => [z.t.slice(0, 22), z.v]) }; songs.unshift(s); ls.set('ks.custom', [...ls.get('ks.custom', []).filter(z => z.id !== id), s].slice(-300)); } }
+  $('q').value = ''; $('q').blur(); filter = '全部'; openSong(s, null, 'yt'); start();
+};
+$('q').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('q').blur(); webFind($('q').value.trim().toLowerCase()); } };
 $('q').oninput = drawList;
 $('chips').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { filter = b.dataset.f; $('q').value = ''; const x = $('chips').scrollLeft; drawList(); $('chips').scrollLeft = x; } };
 $('list').onclick = e => { const b = e.target.closest('[data-id]'); if (b) { const s = songs.find(s => s.id === b.dataset.id); openSong(s); if (canSing(s)) start(); } if (e.target.id === 'addq') { const t = $('q').value.trim(); openSong({ id: '自选-' + t, t, a: '自选', custom: 1 }); } };
-$('duet').onclick = () => openSong(songs[0], '男声', 'yt');
+$('duet').onclick = () => openSong(songs.find(s => s.id === '周杰伦-珊瑚海'), '男声', 'yt');
 function tab(n) { document.querySelectorAll('nav button').forEach(b => { const on = b.dataset.tab === n; b.setAttribute('aria-selected', on); $(b.dataset.tab).hidden = !on; }); }
 document.querySelector('nav').onclick = e => e.target.dataset.tab && tab(e.target.dataset.tab);
 const urls = new Set();
@@ -561,7 +596,7 @@ function openSong(s, r, m) {
   }
 }
 $('srcs').onclick = e => { if (e.target.dataset.m) openSong(cur, e.target.dataset.m === 'yt' ? role : null, e.target.dataset.m); };
-function drawAlts() { const a = ALT[cur.id] || []; $('alts').hidden = !a.length; $('alts').innerHTML = a.map(([n, v]) => `<button aria-pressed="${v === vidOf(cur)}" data-v="${v}">${n}</button>`).join(''); }
+function drawAlts() { const a = ALT[cur.id] || cur.alts || []; $('alts').hidden = !a.length; $('alts').innerHTML = a.map(([n, v]) => `<button aria-pressed="${v === vidOf(cur)}" data-v="${esc(v)}">${esc(n)}</button>`).join(''); }
 $('alts').onclick = e => { const v = e.target.dataset.v; if (v) setVid(v); };
 function setVid(v) { vids[cur.id] = v; ls.set('ks.vids', vids); if (cur.custom && !songs.find(s => s.id === cur.id)) songs.push(cur), ls.set('ks.custom', [...ls.get('ks.custom', []), { id: cur.id, t: cur.t, a: cur.a, custom: 1 }]); openSong(cur, role, 'yt'); }
 // ---------- 表情互动：两人连上后随时能发 ----------
@@ -667,7 +702,7 @@ async function autoMerge(x) {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && R && !R.on && R.peer) { clearTimeout(R.tm); try { R.peer.destroy(); } catch {} openRoom(); } });
 
-(ls.get('ks.custom', [])).forEach(s => songs.push(s));
+(ls.get('ks.custom', [])).forEach(s => songs.unshift(s));
 const ytid = u => (u.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/) || u.match(/^([\w-]{11})$/) || [])[1];
 $('use').onclick = () => { const v = ytid($('url').value.trim()); v ? setVid(v) : toast('没认出这个链接，请复制 YouTube 视频的链接'); };
 function tips() { $('tip').textContent = mode === 'yt' ? role === '独唱' ? '请戴耳机。YouTube 伴奏里没有原唱，没有标准音高时，音高图显示离你最近的准音。' : '合唱请一定戴耳机，否则对方那边会听到两层伴奏。' : mode === 'synth' ? '有准确旋律谱，跟着粉色音条唱。适合先试麦克风和打分。' : ''; }
@@ -806,7 +841,7 @@ function toNotes(a) { const o = []; if (!a) return o; for (let i = 0; i < a.leng
 function resetTrace(r) { trace = []; if (r !== ref || !r) notes = toNotes(r); ref = r; $('ct').textContent = $('cm').textContent = $('cd').textContent = '–'; $('cl').textContent = r ? '标准音' : '最近的准音'; draw(0); }
 const WL = `registerProcessor('cap',class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(2048);this.n=0}process(i){const x=i[0][0];if(!this.n)this.f=currentFrame;if(x)this.b.set(x,this.n);else this.b.fill(0,this.n,this.n+128);this.n+=128;if(this.n>=2048){this.port.postMessage({f:this.f,d:this.b},[this.b.buffer]);this.b=new Float32Array(2048);this.n=0}return true}})`;
 async function start() {
-  $('go').disabled = true; say(''); const tok = prepTok; let stream, P = null;
+  clearTimeout(webT); webC && webC.abort(); $('go').disabled = true; say(''); const tok = prepTok; let stream, P = null;
   const fail = m => { teardown(); if (tok !== prepTok) return; $('go').disabled = false; $('go').textContent = '开始唱'; $('live').hidden = true; $('ready').hidden = false; say(m); };
   if (!navigator.mediaDevices?.getUserMedia) return fail(/MicroMessenger/i.test(navigator.userAgent) ? '微信里用不了麦克风。点右上角“…”，选“在浏览器打开”。' : '这里用不了麦克风。请用 Safari 打开这个页面。');
   $('go').textContent = '等麦克风授权…'; try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch {}
